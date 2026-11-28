@@ -2,21 +2,28 @@ import { state } from "../core/state";
 import type { ShipSheet } from "@/types";
 
 // The actor: behavior only — it writes into the photo, never renders.
-export function spawnPlayer(): void {
+// shipId picks the ship: the model name AND its stats sheet ("shift-dart" by default).
+export function spawnPlayer(shipId: string = "shift-dart"): void {
+  // Per-ship stats sheets: behavior in code, tuning in data — one entry per model.
+  const sheets: Record<string, { thrustPower: number; brakePower: number; turnPower: number; maxTurnRate: number; maxSpeed: number }> = {
+    "shift-dart": { thrustPower: 20, brakePower: 20, turnPower: 3, maxTurnRate: 1.5, maxSpeed: 30 },
+    interceptor: { thrustPower: 28, brakePower: 22, turnPower: 4, maxTurnRate: 2, maxSpeed: 40 }, // light fighter: faster and more agile
+  };
+  const s = sheets[shipId] ?? sheets["shift-dart"];
   const player: ShipSheet = {
-    model: "shift-dart",
+    model: shipId,
     position: { x: 0, y: 0, z: -10 }, // 10 units in front of the default camera
     velocity: { x: 0, y: 0, z: 0 }, // starts at rest — press W to accelerate
     rotation: { x: 0, y: 0, z: 0, w: 1 }, // identity quaternion
     angularVelocity: { x: 0, y: 0, z: 0 }, // starts without spin
     intent: { thrust: 0, brake: 0, stopAllTranslation: 0, yawLeft: 0, yawRight: 0, pitchUp: 0, pitchDown: 0, rollLeft: 0, rollRight: 0, stopAllRotation: 0, strafeLeft: 0, strafeRight: 0, liftUp: 0, liftDown: 0 },
-    thrustPower: 20,
-    brakePower: 20,
-    stopAllBrakePower: 8, // units/s² — stops from maxSpeed (30) in ~3.75 s instead of ~1.5 s with brakePower
-    turnPower: 3, // rad/s² acceleration for each axis of angular velocity (roll, pitch, yaw)
-    maxTurnRate: 1.5, // rad/s cap (≈ 86°/s) for each axis of angular velocity (roll, pitch, yaw)
-    stopAllSpinBrakePower: 1, // rad/s² — stops a max spin (1.5 rad/s) in ~1.5 s instead of ~0.5 s
-    maxSpeed: 30, // maximum linear speed (units/s) — the ship cannot go faster than this, whatever the thrust.
+    thrustPower: s.thrustPower,
+    brakePower: s.brakePower,
+    stopAllBrakePower: 8, // units/s² — gentle dedicated auto-brake (E key)
+    turnPower: s.turnPower, // rad/s² angular acceleration per axis (roll, pitch, yaw)
+    maxTurnRate: s.maxTurnRate, // rad/s spin cap per axis (1.5 rad/s ≈ 86°/s)
+    stopAllSpinBrakePower: 1, // rad/s² — dedicated spin auto-brake (numpad 7)
+    maxSpeed: s.maxSpeed, // maximum linear speed (units/s), whatever the thrust
     lockInverseSpeedAxisX: 0,
     lockInverseSpeedAxisY: 0,
     lockInverseSpeedAxisZ: 0,

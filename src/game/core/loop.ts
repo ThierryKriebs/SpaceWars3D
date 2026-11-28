@@ -9,8 +9,10 @@ export const STEP = 1 / 60;
 
 // One-time setup at module load, before the first tick ever runs:
 // capture the controls once, spawn the player into the photo.
+// The ship choice travels in the URL (?ship=interceptor) — read once, at module load.
+const shipId = new URLSearchParams(window.location.search).get("ship") ?? "shift-dart";
 attachKeyboard();
-spawnPlayer();
+spawnPlayer(shipId);
 
 export const Loop = {
   accumulator: 0,
