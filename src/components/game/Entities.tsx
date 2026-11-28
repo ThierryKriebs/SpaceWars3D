@@ -23,7 +23,7 @@ type ModelProps = { ctlRef: MutableRefObject<ShipCommands> };
 
 // modelRegistry: model name (written in the ship's sheet) -> 3D mockup component.
 // The sheet only carries the string ("shift-simple", "shift-dart"); this registry knows what to render.
-const modelRegistry: Record<string, ComponentType<ModelProps>> = {
+export const modelRegistry: Record<string, ComponentType<ModelProps>> = {
   "shift-simple": ShiftSimple,
   "shift-dart": ShiftDart,
   "interceptor": Interceptor,

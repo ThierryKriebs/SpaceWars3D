@@ -1092,6 +1092,7 @@ Les missions autour du Soleil (preset `near`) **ne changent rien à l'organisati
 |---|---|
 | Une nouvelle page/route | `app/<nom>/page.tsx` (minuscule) |
 | Un menu, un écran (accueil, pause, options) | `components/ui/menus/` |
+| Un aperçu 3D d'un modèle dans un menu (ex. sélection de vaisseau) | `components/game/ShipPreview.tsx` — son propre `<Canvas>`, chargé par le menu en `dynamic(..., { ssr: false })` (ajouté le 28 nov. 2026) |
 | Un élément en jeu (radar, réticule, vitesse, flèches) | `components/ui/hud/` |
 | Une maquette 3D (vaisseau, missile, station, épave) | `components/game/models/` — réutilisable par toute faction |
 | Afficher les entités vivantes (le miroir : recopier la photo vers three.js) | `components/game/Entities.tsx` — un miroir par espèce, jamais par objet |
