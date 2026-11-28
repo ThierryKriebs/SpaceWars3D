@@ -18,11 +18,17 @@ function LookAtOrigin() {
   return null;
 }
 
-export default function ShipPreview({ shipId }: { shipId: string }) {
+export default function ShipPreview({ shipId, onSelect }: { shipId: string; onSelect?: () => void }) {
   const ctlRef = useRef(makeShipCommands()); // models receive the command envelope; unused here
   const Model = modelRegistry[shipId] ?? modelRegistry["shift-dart"];
   return (
-    <Canvas camera={{ position: [3.2, 1.8, -4.5], fov: 45 }} style={{ width: "100%", height: "100%" }}>
+    // onClick/className land on the Canvas wrapper div: clicking the 3D model selects the ship.
+    <Canvas
+      camera={{ position: [3.2, 1.8, -4.5], fov: 45 }}
+      style={{ width: "100%", height: "100%" }}
+      onClick={onSelect}
+      className="cursor-pointer"
+    >
       <LookAtOrigin />
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 8, -6]} intensity={1.4} />

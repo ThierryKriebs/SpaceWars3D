@@ -15,7 +15,7 @@ const SHIP_IDS = Object.keys(SHIP_SHEETS);
 
 const BUTTON =
   "w-64 rounded border border-zinc-700 px-6 py-3 text-lg tracking-widest " +
-  "transition-colors hover:bg-zinc-800";
+  "transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40";
 
 const ARROW =
   "rounded border border-zinc-700 px-4 py-2 text-2xl transition-colors hover:bg-zinc-800";
@@ -26,6 +26,7 @@ const ARROW =
 export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null); // nothing selected yet -> LANCER disabled
   const shipId = SHIP_IDS[index];
   const ship: ShipStats = SHIP_SHEETS[shipId];
   // Display rows derived from the stats sheet — the only numbers shown on this screen.
@@ -41,6 +42,7 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
   // setIndex((i) => ...) receives the CURRENT index from React — no closure on `index`.
   const prev = () => setIndex((i) => (i > 0 ? i - 1 : SHIP_IDS.length - 1));
   const next = () => setIndex((i) => (i < SHIP_IDS.length - 1 ? i + 1 : 0));
+  const select = () => setSelectedId(shipId); // called by clicking the 3D model (onSelect)
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-black text-zinc-100">
@@ -65,17 +67,32 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
               </li>
             ))}
           </ul>
-          <button onClick={() => router.push("/play?ship=" + shipId)} className={BUTTON}>
-            LANCER
-          </button>
-          <button onClick={onClose} className={BUTTON}>
-            RETOUR
-          </button>
         </div>
-        {/* right: the 3D model, static for now */}
-        <div className="h-[420px] w-1/2 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
-          <ShipPreview shipId={shipId} />
+        {/* right: hint above, then the 3D model — blue frame when this ship is the selected one */}
+        <div className="flex w-1/2 flex-col items-center gap-2">
+          <p className="text-sm text-zinc-400">CLIQUE SUR LE VAISSEAU POUR LE SÉLECTIONNER</p>
+          <div
+            className={
+              "h-[420px] w-full overflow-hidden rounded border bg-zinc-950 " +
+              (selectedId === shipId ? "border-blue-500" : "border-zinc-800")
+            }
+          >
+            <ShipPreview shipId={shipId} onSelect={select} />
+          </div>
         </div>
+      </div>
+      {/* bottom, centered: launch / back */}
+      <div className="mt-16 flex justify-center gap-4">
+        <button
+          onClick={() => router.push("/play?ship=" + selectedId)}
+          disabled={selectedId === null}
+          className={BUTTON}
+        >
+          LANCER
+        </button>
+        <button onClick={onClose} className={BUTTON}>
+          RETOUR
+        </button>
       </div>
     </main>
   );
