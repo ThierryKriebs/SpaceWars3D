@@ -3,11 +3,31 @@
 // ShipPreview.tsx — a small standalone 3D stage showing one ship model inside a menu
 // (used by MainMenu's ship selection). It lives in components/game/ because it is 3D
 // rendering, and it is loaded by the menu with dynamic(..., { ssr: false }):
-// WebGL never renders on the server. Static for now: the model is shown as-is.
-import { useEffect, useRef } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+// WebGL never renders on the server. The model slowly turns on itself (turntable).
+import { useEffect, useRef, type ReactNode } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import type { Group } from "three";
 import { modelRegistry } from "./Entities";
 import { makeShipCommands } from "./models/ships/shared/ThrusterKit";
+
+// Slow turntable speed (rad/s) for the menu preview — the ship rotates on itself.
+const PREVIEW_ROTATION_SPEED = 0.4;
+// Ships are modeled at gameplay scale (~4-6 units long): shrink them inside the preview
+// so the whole ship is visible in the window at once.
+const PREVIEW_SCALE = 0.95;
+
+// Turntable — wraps the model in a scaled group and rotates it slowly, once per rendered frame.
+function Turntable({ children }: { children: ReactNode }) {
+  const ref = useRef<Group>(null);
+  useFrame((_, dt) => {
+    if (ref.current) ref.current.rotation.y += PREVIEW_ROTATION_SPEED * dt;
+  });
+  return (
+    <group ref={ref} scale={PREVIEW_SCALE}>
+      {children}
+    </group>
+  );
+}
 
 // Point the Canvas camera at the origin once mounted.
 function LookAtOrigin() {
@@ -32,7 +52,9 @@ export default function ShipPreview({ shipId, onSelect }: { shipId: string; onSe
       <LookAtOrigin />
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 8, -6]} intensity={1.4} />
-      <Model ctlRef={ctlRef} />
+      <Turntable>
+        <Model ctlRef={ctlRef} />
+      </Turntable>
     </Canvas>
   );
 }

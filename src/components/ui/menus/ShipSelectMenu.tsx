@@ -47,9 +47,9 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-black text-zinc-100">
       <h1 className="text-3xl font-bold tracking-widest">CHOISIS TON VAISSEAU</h1>
-      <div className="flex w-full max-w-5xl items-center gap-8 px-8">
+      <div className="flex w-full max-w-6xl items-center gap-8 px-8">
         {/* left: name + arrows, then characteristics one under the other */}
-        <div className="flex w-1/2 flex-col items-start gap-6">
+        <div className="flex w-3/5 flex-col items-start gap-6">
           <div className="flex items-center gap-6">
             <button onClick={prev} className={ARROW} aria-label="Vaisseau précédent">
               ◀
@@ -68,12 +68,12 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
         </div>
-        {/* right: hint above, then the 3D model — blue frame when this ship is the selected one */}
-        <div className="flex w-1/2 flex-col items-center gap-2">
+        {/* right: hint above, then the 3D model (slow turntable) — blue frame when selected */}
+        <div className="flex w-3/5 flex-col items-center gap-2">
           <p className="text-sm text-zinc-400">CLIQUE SUR LE VAISSEAU POUR LE SÉLECTIONNER</p>
           <div
             className={
-              "h-[420px] w-full overflow-hidden rounded border bg-zinc-950 " +
+              "h-[260px] w-full overflow-hidden rounded border bg-zinc-950 " +
               (selectedId === shipId ? "border-blue-500" : "border-zinc-800")
             }
           >
