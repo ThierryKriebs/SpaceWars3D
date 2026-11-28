@@ -131,6 +131,7 @@ src/
 │   ├── ui/                       # INTERFACE — React 2D pur, deux rôles
 │   │   ├── menus/               # ÉCRANS (hors jeu, ils remplacent la scène)
 │   │   │   ├── MainMenu.tsx     # accueil, sélection de mission
+│   │   │   ├── ShipSelectMenu.tsx  # sélection du vaisseau (ouvert via VOL LIBRE), lance /play?ship=<id> (28 nov. 2026)
 │   │   │   └── PauseMenu.tsx    # pause, options
 │   │   └── hud/                 # SURIMPRESSIONS (dans le jeu, par-dessus la scène)
 │   │       ├── Radar.tsx

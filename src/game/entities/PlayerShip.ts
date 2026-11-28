@@ -2,14 +2,26 @@ import { state } from "../core/state";
 import type { ShipSheet } from "@/types";
 
 // The actor: behavior only — it writes into the photo, never renders.
+
+// Per-ship sheets — THE single source of truth for ship tuning AND for the selection
+// menu display (ShipSelectMenu reads this table: no duplicated numbers anywhere).
+export type ShipStats = {
+  name: string; // display name
+  profile: string; // one-line presentation
+  thrustPower: number;
+  brakePower: number;
+  turnPower: number;
+  maxTurnRate: number;
+  maxSpeed: number;
+};
+export const SHIP_SHEETS: Record<string, ShipStats> = {
+  "shift-dart": { name: "SHIFT DART", profile: "Polyvalent", thrustPower: 20, brakePower: 20, turnPower: 3, maxTurnRate: 1.5, maxSpeed: 30 },
+  interceptor: { name: "INTERCEPTOR", profile: "Chasseur rapide et agile", thrustPower: 28, brakePower: 22, turnPower: 4, maxTurnRate: 2, maxSpeed: 40 },
+};
+
 // shipId picks the ship: the model name AND its stats sheet ("shift-dart" by default).
 export function spawnPlayer(shipId: string = "shift-dart"): void {
-  // Per-ship stats sheets: behavior in code, tuning in data — one entry per model.
-  const sheets: Record<string, { thrustPower: number; brakePower: number; turnPower: number; maxTurnRate: number; maxSpeed: number }> = {
-    "shift-dart": { thrustPower: 20, brakePower: 20, turnPower: 3, maxTurnRate: 1.5, maxSpeed: 30 },
-    interceptor: { thrustPower: 28, brakePower: 22, turnPower: 4, maxTurnRate: 2, maxSpeed: 40 }, // light fighter: faster and more agile
-  };
-  const s = sheets[shipId] ?? sheets["shift-dart"];
+  const s = SHIP_SHEETS[shipId] ?? SHIP_SHEETS["shift-dart"];
   const player: ShipSheet = {
     model: shipId,
     position: { x: 0, y: 0, z: -10 }, // 10 units in front of the default camera
