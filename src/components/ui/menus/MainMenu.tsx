@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 
 // Display data for the Options key map (AZERTY labels). Keep in sync with the
 // KEYMAP table in game/controls/keyboard.ts.
-const KEY_LIST: { label: string; action: string }[] = [
+export const KEY_LIST: { label: string; action: string }[] = [
   { label: "Z", action: "Poussée avant" },
   { label: "S", action: "Rétrofusée" },
   { label: "Q", action: "Strafe gauche" },

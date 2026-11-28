@@ -548,6 +548,7 @@ input: { thrust: 0, stopAllTranslation: 0, yawLeft: 0, ... } as InputIntent
 2. **Personne n'appelle `controls/` dans la boucle** : c'est le navigateur qui appelle les listeners au moment où la touche est pressée — n'importe quand, y compris entre deux battements. La photo sert d'intermédiaire : le monde lit les commandes aux pas fixes, à un moment où il est stable.
 3. **Un périphérique de plus = un fichier ici, rien ailleurs.** La traduction vit tout entière dans `controls/` — déjà acté pour la VR : *"`controls/` gagne une entrée WebXR ; le reste ne sait même pas que ça existe"*.
 4. **Aucune touche ne reste jamais coincée** : `preventDefault()` à l'enfoncement (le défaut navigateur est bloqué, donc le `keyup` arrive) + `blur` de la fenêtre = toutes les intentions remises à 0. Un `keyup` manqué ne doit jamais bloquer le jeu.
+5. **La pause (Échap) n'est pas une intention de vol** : elle ne passe pas par le KEYMAP. `keyboard.ts` la capte à part (`Escape` au keydown, ignoré si `e.repeat`) et bascule `state.paused` — champ de la photo écrit uniquement par le clavier. `loop.ts` fige le monde quand `paused` est vrai (accumulateur vidé, aucun rattrapage au retour), et `<PauseMenu />` (`components/ui/menus/`, miroir 2D en lecture seule de la photo, monté par `app/play/page.tsx` par-dessus la scène) affiche le menu. Ajouté le 28 nov. 2026.
 
 ---
 

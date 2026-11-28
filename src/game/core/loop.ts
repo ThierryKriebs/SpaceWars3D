@@ -18,6 +18,12 @@ export const Loop = {
   // Called on every render frame by the single useFrame hook in Scene.tsx.
   // delta = real seconds elapsed since the previous frame.
   tick(delta: number): void {
+    // Paused (Escape): the world freezes — no actor, no physics. The accumulator is
+    // emptied so that resuming does not replay the paused time in one burst.
+    if (state.paused) {
+      Loop.accumulator = 0;
+      return;
+    }
     Loop.accumulator += delta;
     while (Loop.accumulator >= STEP) {
       Loop.accumulator -= STEP;

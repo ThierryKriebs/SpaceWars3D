@@ -44,7 +44,12 @@ function resetInputs(): void {
 }
 
 export function attachKeyboard(): void {
-  window.addEventListener("keydown", (e) => applyKey(e, 1));
+  window.addEventListener("keydown", (e) => {
+    // Escape toggles the pause — an UI action, not a flight intent: it does NOT go
+    // through KEYMAP/input. !e.repeat: holding the key must not toggle in a burst.
+    if (e.code === "Escape" && !e.repeat) state.paused = !state.paused;
+    applyKey(e, 1);
+  });
   window.addEventListener("keyup", (e) => applyKey(e, 0));
   window.addEventListener("blur", resetInputs); // blur: window lost focus, reset all keys to 0
 }
