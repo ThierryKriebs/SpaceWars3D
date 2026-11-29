@@ -7,7 +7,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { CameraRig } from "./CameraRig";
 
 import { Loop } from "@/game/core/loop";
-import { CAMERA_FOV } from "@/game/core/world";
+import { CAMERA_FOV, CAMERA_NEAR } from "@/game/core/world";
 
 import { Space } from "./environment/Space";
 import { Sun } from "./environment/Sun";
@@ -32,7 +32,9 @@ export default function Scene() {
     // camera far 5000: the star shell lives at 800..900 (Stars.tsx) and must never be depth-culled.
     // camera fov = CAMERA_FOV (world.ts, 55 vs r3f default 75): narrower view = less perspective
     // distortion at the screen edges, so an off-center planet is not squashed into an ellipse.
-    <Canvas camera={{ fov: CAMERA_FOV, far: 5000 }} style={{ width: "100vw", height: "100vh" }}>
+    // camera near = CAMERA_NEAR (world.ts) — see that constant's comment: fixes the z-fighting
+    // dots on the planet seen from afar.
+    <Canvas camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR, far: 5000 }} style={{ width: "100vw", height: "100vh" }}>
       {/* ONE Suspense around the WHOLE scene: Earth's 8K textures suspend it, so nothing
           renders until they are ready — the whole scene then appears at once, instead of
           the planet popping in 1s after stars/sun/ship. fallback=null → black while loading. */}

@@ -29,3 +29,12 @@ export const ATMOSPHERE_DRAG = 0.8; // 1/s — tune here
 // Sun.tsx (sprite scale compensation). 55 instead of the r3f default 75: a narrower view
 // means less perspective distortion at the screen edges (an off-center planet stays round).
 export const CAMERA_FOV = 55;
+
+// Camera near plane — simply: "from what distance the camera sees". The higher it is, the more
+// precise the depth buffer is FAR away — but anything passing closer than `near` to the camera
+// gets clipped (invisible). Depth precision scales like z^2/near: at the r3f default 0.1 it was
+// ~0.15 units at 500 distance — exactly the surface/cloud gap (CLOUD_HEIGHT), causing
+// z-fighting dots on the planet from afar. 4 fixes it: the chase camera sits ~11.5 units behind
+// the ship, and even a wall touching the hull stays ~7 units away, so nothing gets clipped.
+// NOTE: collisions are physics (newton.ts) and do NOT depend on near — near only affects rendering.
+export const CAMERA_NEAR = 6; // default value: 0.1 — too low for a planet with clouds, causes z-fighting dots on the surface from afar
