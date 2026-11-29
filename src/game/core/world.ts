@@ -24,3 +24,8 @@ export const PLASMA_OUTER_DISTANCE = EARTH.radius + 10; // 100 — plasma starts
 // (distance < PLASMA_OUTER_DISTANCE), the ship is braked at this rate per second,
 // scaled by planetProximity (0 at the outer edge, 1 at surface contact).
 export const ATMOSPHERE_DRAG = 0.8; // 1/s — tune here
+
+// Camera field of view in degrees — shared by Scene.tsx (<Canvas camera={{ fov }}>) and
+// Sun.tsx (sprite scale compensation). 55 instead of the r3f default 75: a narrower view
+// means less perspective distortion at the screen edges (an off-center planet stays round).
+export const CAMERA_FOV = 55;

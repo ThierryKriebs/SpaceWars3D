@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { CAMERA_FOV } from "@/game/core/world";
 
 // The sun = one directional light (the honest lighting) + a VISIBLE sun glued to the
 // camera's star shell (like the stars, Stars.tsx): always at the same distance and
@@ -9,6 +10,11 @@ import * as THREE from "three";
 const SUN_DIRECTION: [number, number, number] = [100, 50, -100];
 const SUN_DISTANCE = 800; // same shell as the stars
 const SUN_DIR_NORM = new THREE.Vector3(...SUN_DIRECTION).normalize();
+// The scene renders at CAMERA_FOV (world.ts), not the r3f default 75: a fixed-distance object
+// then appears tan(75/2)/tan(fov/2) times bigger. The sprites below are scaled by the inverse
+// factor, so the sun keeps its fov-75 angular size at the same SUN_DISTANCE (factor = 1.0 at 75).
+const SUN_SCALE =
+  Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV / 2)) / Math.tan(THREE.MathUtils.degToRad(75 / 2)); // ≈ 0.678 at fov 55
 
 export function Sun() {
   const groupRef = useRef<THREE.Group>(null);
@@ -158,19 +164,19 @@ export function Sun() {
       <group ref={groupRef}>
         <group position={sunPos}>
           {/* big diffuse outer halo behind everything (sprites always face the camera) */}
-          <sprite renderOrder={0} scale={[1430, 1430, 1]}>
+          <sprite renderOrder={0} scale={[1430 * SUN_SCALE, 1430 * SUN_SCALE, 1]}>
             <spriteMaterial map={outerHaloTexture} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
           </sprite>
           {/* central halo, wider and softer than before */}
-          <sprite renderOrder={1} scale={[390, 390, 1]}>
+          <sprite renderOrder={1} scale={[390 * SUN_SCALE, 390 * SUN_SCALE, 1]}>
             <spriteMaterial map={haloTexture} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
           </sprite>
           {/* the rays flare, pulsing slowly (opacity animated in useFrame) */}
-          <sprite ref={raysRef} renderOrder={2} scale={[475, 475, 1]}>
+          <sprite ref={raysRef} renderOrder={2} scale={[475 * SUN_SCALE, 475 * SUN_SCALE, 1]}>
             <spriteMaterial map={raysTexture} transparent depthWrite={false} blending={THREE.AdditiveBlending} opacity={0.2} />
           </sprite>
           {/* the dazzling disk — toneMapped=false so it renders at full brightness */}
-          <sprite renderOrder={3} scale={[57, 57, 1]}>
+          <sprite renderOrder={3} scale={[57 * SUN_SCALE, 57 * SUN_SCALE, 1]}>
             <spriteMaterial map={diskTexture} toneMapped={false} depthWrite={false} />
           </sprite>
         </group>
