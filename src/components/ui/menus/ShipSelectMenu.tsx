@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { SHIP_SHEETS, type ShipStats } from "@/game/entities/PlayerShip";
+import { SHIP_SHEETS, STAT_REFERENCE, type ShipStats } from "@/game/entities/PlayerShip";
 
 // The 3D ship preview is WebGL: it must never render on the server -> ssr: false.
 const ShipPreview = dynamic(() => import("@/components/game/ShipPreview"), { ssr: false });
@@ -29,14 +29,18 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
   const [selectedId, setSelectedId] = useState<string | null>(null); // nothing selected yet -> LANCER disabled
   const shipId = SHIP_IDS[index];
   const ship: ShipStats = SHIP_SHEETS[shipId];
-  // Display rows derived from the stats sheet — the only numbers shown on this screen.
-  const rows = [
-    { label: "Poussée", value: String(ship.thrustPower) },
-    { label: "Vitesse max", value: String(ship.maxSpeed) },
-    { label: "Accélération angulaire", value: String(ship.turnPower) },
-    { label: "Vitesse de rotation max", value: String(ship.maxTurnRate) },
-    { label: "Profil", value: ship.profile },
+  // Numeric stats as horizontal bars: the raw value sits inside the bar, the track is 0..100%.
+  // 100% = STAT_REFERENCE (absolute scale, defined next to SHIP_SHEETS — no number here).
+  const statRows: { label: string; key: "thrustPower" | "maxSpeed" | "turnPower" | "maxTurnRate" }[] = [
+    { label: "Poussée", key: "thrustPower" },
+    { label: "Vitesse max", key: "maxSpeed" },
+    { label: "Accélération angulaire", key: "turnPower" },
+    { label: "Vitesse de rotation max", key: "maxTurnRate" },
   ];
+  // Track width in CSS units: the gradient is anchored to the FULL track (background-size),
+  // so the fill reveals a slice of it — yellow at low values, green near 100%.
+  const BAR_TRACK_WIDTH = "16rem";
+  const BAR_GRADIENT = "linear-gradient(to right, #eab308, #f97316 55%, #16a34a)";
   // Circular navigation, written as plain sentences: prev goes back, or wraps to the
   // last ship from the first one; next goes forward, or wraps to the first from the last.
   // setIndex((i) => ...) receives the CURRENT index from React — no closure on `index`.
@@ -60,12 +64,39 @@ export default function ShipSelectMenu({ onClose }: { onClose: () => void }) {
             </button>
           </div>
           <ul className="flex flex-col gap-2 text-sm">
-            {rows.map((s) => (
-              <li key={s.label} className="flex gap-4">
-                <span className="w-52 text-zinc-400">{s.label}</span>
-                <span className="font-mono">{s.value}</span>
-              </li>
-            ))}
+            {statRows.map((currentStatRow) => {
+              const currentStatValue = ship[currentStatRow.key];
+              const currentPercent = Math.round((currentStatValue / STAT_REFERENCE[currentStatRow.key]) * 100);
+              return (
+                <li key={currentStatRow.label} className="flex items-center gap-4">
+                  <span className="w-52 shrink-0 text-zinc-400">{currentStatRow.label}</span>
+                  <div
+                    className="relative h-5 overflow-hidden rounded bg-zinc-800"
+                    style={{ width: BAR_TRACK_WIDTH }}
+                  >
+                    <div
+                      className="h-full"
+                      style={{
+                        width: currentPercent + "%",
+                        backgroundImage: BAR_GRADIENT,
+                        backgroundSize: BAR_TRACK_WIDTH + " 100%",
+                        backgroundRepeat: "no-repeat",
+                      }}
+                    />
+                    <span
+                      className="absolute inset-0 flex items-center justify-center font-mono text-xs text-white"
+                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.9)" }}
+                    >
+                      {currentStatValue}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+            <li className="flex gap-4">
+              <span className="w-52 shrink-0 text-zinc-400">Profil</span>
+              <span>{ship.profile}</span>
+            </li>
           </ul>
         </div>
         {/* right: hint above, then the 3D model (slow turntable) — blue frame when selected */}

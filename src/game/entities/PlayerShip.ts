@@ -19,6 +19,15 @@ export const SHIP_SHEETS: Record<string, ShipStats> = {
   interceptor: { name: "INTERCEPTOR", profile: "Chasseur rapide et agile", thrustPower: 28, brakePower: 22, turnPower: 4, maxTurnRate: 2, maxSpeed: 40 },
 };
 
+// Absolute reference per displayed stat: the selection menu draws its bars on a 0..100%
+// scale where 100% = this reference value (not the best ship of the menu). Tune here.
+export const STAT_REFERENCE: Record<"thrustPower" | "maxSpeed" | "turnPower" | "maxTurnRate", number> = {
+  thrustPower: 40, // 20 (dart) -> 50%, 28 (interceptor) -> 70%
+  maxSpeed: 60, // 30 -> 50%, 40 -> 67%
+  turnPower: 6, // 3 -> 50%, 4 -> 67%
+  maxTurnRate: 3, // 1.5 -> 50%, 2 -> 67%
+};
+
 // shipId picks the ship: the model name AND its stats sheet ("shift-dart" by default).
 export function spawnPlayer(shipId: string = "shift-dart"): void {
   const s = SHIP_SHEETS[shipId] ?? SHIP_SHEETS["shift-dart"];
