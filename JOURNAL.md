@@ -1414,3 +1414,147 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (tout le lot session 30 : Lumina + plasma opt-in + renommage + journal). Puis au choix dans IDEES.md : Lune au loin, souris, HUD.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 5) : plumes de tuyères sur le Lumina (GLB)
+
+**Fait** : `Lumina.tsx` accepte maintenant `ctlRef` et déclare sa propre table `LUMINA_NOZZLES` (25 tuyères : 3 moteurs principaux à la queue x~0.9 z~±0.2, 2 freins au nez, 8 pitch/yaw en paires miroir nez+queue, 4 strafe aux ailes z~±0.65, 4 lift, 8 roll), rendue par le `<Thruster/>` partagé de `ThrusterKit` — aucune duplication d'effet. Positions en unités locales GLB (le groupe wrapper applique `LUMINA_SCALE`/`LUMINA_YAW` aux tuyères comme à la coque) ; axes GLB constatés sur les données sommets : nez -X, haut +Y, long 1.9. `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : le GLB a un piège — son `bufferView.byteOffset` est décalé d'un float (4 octets), les min/max d'accessor sont donc permutés ; les vraies données sommets donnent le nez à -X (confirmé par Thierry en jeu). BUG PRÉEXISTANT repéré au passage (non corrigé, hors sujet) : `PlasmaGlow.tsx` skin shader — `smoothstep(91.5, 92, ...)` : « 92 » est un littéral ENTIER en GLSL → `no matching overloaded function` → la couche « peau blanche » ne compile pas (le halo, lui, marche — c'est lui qu'on voit sur les captures). Fix trivial : forcer un float (`92.0`).
+
+**Prochaine étape** : Thierry teste en vol avec le Lumina (W = plumes principales, frein, rotations, strafe/lift) et ajuste les positions de tuyères si besoin ; commit + push. Décider si on corrige le `smoothstep(91.5, 92, ...)` au passage. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 6) : plumes seules (mode bare) sur le Lumina
+
+**Fait** : `ThrusterKit.tsx` — nouveau prop optionnel `bare` sur `<Thruster/>` : saute la plaque/l'orifice/la cloche 3D et ne rend QUE la plume, née à la surface de la coque (y local 0 au lieu de 0.08). Comportement par défaut inchangé (ShiftDart & co. gardent leur quincaillerie 3D). `Lumina.tsx` passe `bare` à ses 25 tuyères : le GLB a déjà ses orifices noirs à ces endroits, seuls les jets sont ajoutés. `tsc` propre hors préexistant, `/play?ship=lumina` et `/play?ship=shift-dart` → 200.
+
+**Appris / incidents** : un prop opt-in sur le kit partagé vaut mieux qu'un composant plume local dupliqué dans le modèle — le jour des vraies particules, un seul fichier change pour toute la flotte.
+
+**Prochaine étape** : Thierry vérifie en vol que les jets sortent bien des orifices noirs du GLB (positions à affiner si besoin) ; commit + push. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 7) : taille et placement des plumes du Lumina
+
+**Fait** : cause racine de « plumes trop grandes » : la plume est dessinée en unités locales et le wrapper du Lumina (LUMINA_SCALE 2.2) la grossit d'autant vs le ShiftDart. Fix : nouveau champ optionnel `plumeScale` sur `RcsNozzle` (ThrusterKit, défaut 1), appliqué dans le useFrame du `<Thruster/>` ; `Lumina.tsx` passe `plumeScale = 1/LUMINA_SCALE` à toute sa table (`LUMINA_NOZZLES_SIZED`) → taille monde identique aux autres vaisseaux. Corrections de placement demandées par Thierry : plume centrale des moteurs supprimée (2 moteurs, z ±0.2) ; freins ramenés sur le cône de nez (y -0.08) ; tuyères strafe déplacées à la corde max des ailes (x 0.3/0.5, z ±0.68 — à la proue la coque ne fait que z ±0.33) ; lift passé à 4 tuyères par direction (8 total, y ±0.18) ; roll aux bords d'ailes affinés (y ±0.08, z ±0.66) ; pitch/yaw nez ramenés sur la coque (y -0.02/-0.18). `tsc` propre hors préexistant, `/play?ship=lumina` et `?ship=shift-dart` → 200.
+
+**Appris / incidents** : toute taille de plume dans un modèle wrappé (scale) doit être compensée par l'inverse du scale du wrapper, sinon le rendu dépend de l'échelle du modèle.
+
+**Prochaine étape** : Thierry reteste chaque axe en vol (poussée, frein, strafe, lift, pitch, yaw, roll) et affine encore si une tuyère flotte ; commit + push. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 8) : affinage placement tuyères Lumina (données de surface)
+
+**Fait** : positions recalées sur la surface réelle du GLB (échantillonnée sur les 305k sommets, byteOffset -4) : lift → x 0.25/0.38, z ±0.22, y -0.22/+0.17 (la coque y va de -0.23 à +0.18 à cet endroit) ; strafe → bord d'aile z ±0.70, y -0.08, proue x 0.2 / poupe x 0.45 ; roll → même bord z ±0.70, y -0.02 (haut) / -0.12 (bas) de l'aile amincie, proue x 0.2 / poupe x 0.45. `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : poser des tuyères « au jugé » sur un GLB ne marche pas — mesurer la surface dans les données sommets (script Node jetable) donne des positions qui touchent vraiment la coque.
+
+**Prochaine étape** : Thierry reteste Y / X / rotation Z en vol ; si OK commit + push. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 9) : tuyères Lumina remises SUR la coque (pas dans le vide / pas dedans)
+
+**Fait** : strafe z ±0.70 -> ±0.60 (le bord d'aile réel est à z 0.69, au-delà c'est le vide), y -0.06 ; roll z ±0.70 -> ±0.60, y +0.04 / -0.14 (peau de l'aile à z 0.6 : y -0.14..+0.05). Lift : le vrai bug des « 2 plumes invisibles » — les tuyères à y ±0.22 étaient DANS la coque (peau à -0.234/+0.185 à z ±0.18), la plume était depth-testée invisible. Tuyères juste DEHORS : bas y -0.24, haut y +0.20, z ±0.18, x 0.25/0.38 → les 4 tuyères de chaque direction sont visibles. `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : une plume naît à la position de la tuyère — si celle-ci est à l'intérieur de la coque, le depth test la tue (plume « invisible ») ; si elle est au-delà de la surface, elle flotte dans le vide. Il faut la poser à peine à l'extérieur de la peau, d'où l'intérêt de mesurer la surface dans les sommets.
+
+**Prochaine étape** : Thierry reteste X / Y / rotation Z ; si OK commit + push. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 10) : micro-ajustements tuyères Lumina (retour pixels de Thierry)
+
+**Fait** : conversion px -> unités locales GLB (~6 px ≈ 0.013 local à l'écran) : lift décalé de ~6 px vers l'extérieur (y bas -0.24 -> -0.25, haut 0.20 -> 0.21) ; roll poupe (x 0.45) rapproché de ~10 px (z ±0.60 -> ±0.58) ; roll proue (x 0.2) ramené de ~1,5 cm vers le centre (ailes plus larges à cet endroit, z ±0.60 -> ±0.47). `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : à force de micro-ajustements, la table de tuyères du Lumina vaut maintenant d'être relue d'un bloc — elle est devenue la référence pour placer des tuyères sur un GLB (mesurer la peau + poser juste dehors).
+
+**Prochaine étape** : Thierry valide Y et rotation Z en vol ; si OK commit + push de toute la session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 11) : derniers micro-ajustements tuyères Lumina
+
+**Fait** : lift éloigné de 2 px sur X (x 0.25 -> 0.255, 0.38 -> 0.385) ; roll proue rapproché de 0,3 cm sur X et +Z (x 0.2 -> 0.174 ; z L 0.47 -> 0.496, R -0.47 -> -0.444 ; 0,3 cm ≈ 0.026 unités locales). `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : calibration écran : ~6 px ≈ 0.013 unité locale, 1,5 cm ≈ 0.13 (vaisseau ~3 unités monde de large à l'écran).
+
+**Prochaine étape** : Thierry valide Y et rotation Z en vol ; si OK, commit + push de toute la session 30 (gros lot). Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 12) : ajustements roll Lumina (proue/poupe)
+
+**Fait** : roll proue (F) : +Z de 0,2 cm (z L 0.496 -> 0.513, R -0.444 -> -0.427) et X de 0,2 cm vers l'autre paire (x 0.174 -> 0.191) ; roll poupe (R) : -Z de 5 px (z L 0.58 -> 0.569, R -0.58 -> -0.591). `tsc` propre hors préexistant, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : rien de nouveau — itération visuelle par petits pas, la table reste lisible.
+
+**Prochaine étape** : Thierry valide la rotation Z en vol ; si OK, commit + push du lot session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 13) : resymétrisation des tuyères roll du Lumina
+
+**Fait** : cause de l'asymétrie — un déplacement « +Z / -Z » appliqué en signé aux deux côtés d'une paire miroir donne des |z| différents (0.513 vs 0.427). Corrigé : règle « paire miroir = même |z| et même x », proue à ±0.427 (x 0.191), poupe à ±0.591 (x 0.45). Vérifié par un script Node qui parse la table et contrôle toutes les paires L/R : « all L/R pairs symmetric in x and |z| ». `tsc` propre, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : sur une paire miroir, un déplacement directionnel (+Z/-Z) ne s'applique pas en signé des deux côtés — soit on symétrise (|z| égaux), soit on applique la direction à l'axe non-mirroir. Règle ajoutée en commentaire dans la table.
+
+**Prochaine étape** : Thierry valide la rotation Z (symétrie retrouvée) ; si OK, commit + push du lot session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 14) : roll Lumina — déplacements en profondeur (axe Z vaisseau = x local GLB)
+
+**Fait** : lecture des axes en repère vaisseau (Z = profondeur proue/poupe = x local du GLB) : plumes de proue déplacées de +Z 25 px (x 0.191 -> 0.245), plumes de poupe de -Z 5 px (x 0.45 -> 0.439). z inchangés et symétriques (±0.427 / ±0.591) — script de contrôle : « all L/R pairs symmetric ». `tsc` propre, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : les axes de Thierry sont ceux du vaisseau (X latéral, Y vertical, Z profondeur) ; dans le GLB local le profondeur = x et le latéral = -z (à cause du yaw -PI/2). À garder en tête pour les prochains réglages.
+
+**Prochaine étape** : Thierry valide la rotation Z ; si OK, commit + push du lot session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 15) : roll poupe rapproché de 10 px sur X
+
+**Fait** : roll poupe (R) : |z| 0.591 -> 0.569 (10 px ≈ 0.022 vers le centre, X vaisseau = z local GLB) ; les déplacements Z de la suite 14 déjà en place (proue x 0.245, poupe x 0.439). Table roll finale symétrique (script : « all L/R pairs symmetric »). `tsc` propre, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : rien de nouveau.
+
+**Prochaine étape** : Thierry valide la rotation Z ; si OK, commit + push du lot session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 16) : roll proue +Z de 15 px
+
+**Fait** : plumes de proue (roll F) déplacées de +Z 15 px (≈ 0.033) : x 0.245 -> 0.278. `tsc` propre, `/play?ship=lumina` → 200.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : Thierry valide la rotation Z ; si OK, commit + push du lot session 30. Puis IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.

@@ -67,6 +67,7 @@ export interface RcsNozzle {
   pos: Vec3; // position on the hull (the lever arm)
   exhaust: Vec3; // gas EJECTION direction (the force on the ship = -exhaust)
   fires: { pitch?: 1 | -1; yaw?: 1 | -1; roll?: 1 | -1; trans?: 1 | -1; strafe?: 1 | -1; lift?: 1 | -1 }; // which command fires it
+  plumeScale?: number; // optional plume size multiplier (default 1) — for hulls whose wrapper group scales the thrusters (GLB models): divide by the wrapper scale so the plume keeps its WORLD size
 }
 
 /* ============================================================================
@@ -119,10 +120,15 @@ export function Thruster({
   nozzle,
   ctlRef,
   registry,
+  bare = false,
 }: {
   nozzle: RcsNozzle;
   ctlRef: React.MutableRefObject<ShipCommands>;
   registry: ThrusterRegistry;
+  /** bare: render ONLY the gas plume, no 3D hardware (plate/hole/bell) — for hulls
+      (e.g. GLB models) that already have their own orifices. The plume is then born
+      right at the hull surface (local y 0) instead of at the bell exit (y 0.08). */
+  bare?: boolean;
 }) {
   const plumeRef = useRef<THREE.Mesh>(null);
   const forced = useRef<number | null>(null);
@@ -154,11 +160,13 @@ export function Thruster({
     m.visible = f > 0.02;
     // Length grows with f, but keeps a minimum stub (0.28) so that a TINY plume
     // (movement/rotation indicator, f ≈ 0.1) stays visible as a small jet.
-    const len = Math.max(0.16 + f * 1.4, 0.28);
-    m.scale.set(0.5 + f * 0.6, len, 0.5 + f * 0.6);
+    const s = nozzle.plumeScale ?? 1; // per-nozzle plume size multiplier
+    const len = Math.max(0.16 + f * 1.4, 0.28) * s;
+    m.scale.set((0.5 + f * 0.6) * s, len, (0.5 + f * 0.6) * s);
     // THE GAS IS BORN AT THE BELL EXIT: base glued there (local y 0.08),
-    // the tip is what grows — never inside the hull.
-    m.position.y = 0.08 + len / 2;
+    // the tip is what grows — never inside the hull. Bare mode: the hull itself
+    // is the orifice, the plume starts at the surface (local y 0).
+    m.position.y = (bare ? 0 : 0.08) + len / 2;
     // Opacity proportional to f, with a floor (0.3) so that tiny plumes are not
     // swallowed by the dark space background. Full plumes (f ≥ ~0.67) are unchanged.
     (m.material as THREE.MeshBasicMaterial).opacity = Math.min(0.9, Math.max(0.3, f * 0.95));
@@ -166,22 +174,27 @@ export function Thruster({
 
   return (
     <group position={nozzle.pos} quaternion={quat}>
-      {/* flush dark octagonal plate: a panel, nothing sticks out */}
-      <mesh position={[0, 0.006, 0]}>
-        <cylinderGeometry args={[0.08, 0.08, 0.015, 8]} />
-        <meshStandardMaterial color="#12181f" roughness={0.85} flatShading />
-      </mesh>
-      {/* the HOLE: the black orifice the gas escapes from */}
-      <mesh position={[0, 0.014, 0]}>
-        <cylinderGeometry args={[0.05, 0.05, 0.004, 12]} />
-        <meshBasicMaterial color="#05070a" />
-      </mesh>
-      {/* the nozzle BELL: the 3D thruster around the hole (local +Y = exhaust direction, flared exit at y 0.08) */}
-      <mesh position={[0, 0.04, 0]}>
-        <cylinderGeometry args={[0.05, 0.078, 0.08, 12]} />
-        <meshStandardMaterial color="#1a2230" metalness={0.85} roughness={0.35} />
-      </mesh>
-      {/* plume: length and opacity proportional to the thrust, born at the bell exit */}
+      {/* 3D hardware (skipped in bare mode — the hull already has its orifice) */}
+      {!bare && (
+        <>
+          {/* flush dark octagonal plate: a panel, nothing sticks out */}
+          <mesh position={[0, 0.006, 0]}>
+            <cylinderGeometry args={[0.08, 0.08, 0.015, 8]} />
+            <meshStandardMaterial color="#12181f" roughness={0.85} flatShading />
+          </mesh>
+          {/* the HOLE: the black orifice the gas escapes from */}
+          <mesh position={[0, 0.014, 0]}>
+            <cylinderGeometry args={[0.05, 0.05, 0.004, 12]} />
+            <meshBasicMaterial color="#05070a" />
+          </mesh>
+          {/* the nozzle BELL: the 3D thruster around the hole (local +Y = exhaust direction, flared exit at y 0.08) */}
+          <mesh position={[0, 0.04, 0]}>
+            <cylinderGeometry args={[0.05, 0.078, 0.08, 12]} />
+            <meshStandardMaterial color="#1a2230" metalness={0.85} roughness={0.35} />
+          </mesh>
+        </>
+      )}
+      {/* plume: length and opacity proportional to the thrust, born at the bell exit (or at the hull in bare mode) */}
       <mesh ref={plumeRef} position={[0, 0.08, 0]} visible={false}>
         <coneGeometry args={[0.05, 1, 8]} />
         <meshBasicMaterial color="#8fd6ff" transparent opacity={0.8} blending={THREE.AdditiveBlending} depthWrite={false} />
