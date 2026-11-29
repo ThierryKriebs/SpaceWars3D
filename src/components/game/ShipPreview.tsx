@@ -4,7 +4,7 @@
 // (used by MainMenu's ship selection). It lives in components/game/ because it is 3D
 // rendering, and it is loaded by the menu with dynamic(..., { ssr: false }):
 // WebGL never renders on the server. The model slowly turns on itself (turntable).
-import { useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
@@ -53,7 +53,10 @@ export default function ShipPreview({ shipId, onSelect }: { shipId: string; onSe
       <ambientLight intensity={0.6} />
       <directionalLight position={[5, 8, -6]} intensity={1.4} />
       <Turntable>
-        <Model ctlRef={ctlRef} />
+        {/* GLB models load via useGLTF (suspense): without a boundary the Canvas would crash */}
+        <Suspense fallback={null}>
+          <Model ctlRef={ctlRef} />
+        </Suspense>
       </Turntable>
     </Canvas>
   );

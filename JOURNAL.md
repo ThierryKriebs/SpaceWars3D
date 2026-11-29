@@ -1378,3 +1378,39 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry de `Stars.tsx` + cette entrée JOURNAL. Puis au choix dans IDEES.md : **la Lune au loin**, souris (bouton enfoncé, futur `controls/mouse.ts`), HUD.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 2) : le vaisseau GLB « LULMINA » intégré comme vaisseau sélectionnable
+
+**Fait** : GLB Meshy "Lumina Voyager" renommé en `public/models/lulmina.glb` (48 Mo — 4 textures JPEG embarquées, ~32 Mo) ; nouveau modèle `models/ships/Lulmina.tsx` (`useGLTF("/models/lulmina.glb")` + `primitive`, échelle `LULMINA_SCALE = 2.2`, yaw `LULMINA_YAW = -PI/2` car le nez du GLB est vers -X et les vaisseaux du jeu visent -Z) ; enregistré dans `modelRegistry` (`"lulmina"`) ; fiche ajoutée à `SHIP_SHEETS` (menu de sélection le liste automatiquement via `Object.keys`) ; `<Suspense>` ajouté autour du modèle dans `ShipPreview.tsx` (useGLTF suspend — sans borne, le Canvas du menu aurait crashé). `tsc` propre hors préexistant, `/`, `/play?ship=lulmina` → 200, `/models/lulmina.glb` → 200 (48 185 864 octets).
+
+**Appris / incidents** : lecture de la bbox du GLB en Node (chunk JSON) pour l'échelle, mais l'orientation se règle au visuel : le nez était en fait vers -X (les tranches par z trompent sur un modèle en diagonale) → `LULMINA_YAW = -Math.PI/2` ajouté dans `Lulmina.tsx`. La scène GLB mise en cache par useGLTF n'est montée qu'à un endroit à la fois (menu OU /play), donc `<primitive object={scene}>` sans clone suffit. Le GLB de 48 Mo ralentira le chargement initial — à compresser plus tard (textures 4K) si gênant, pas touché ici.
+
+**Prochaine étape** : commit + push par Thierry (Lulmina.tsx + Entities.tsx + PlayerShip.ts + ShipPreview.tsx + public/models/lulmina.glb + ce journal), puis vérification visuelle dans le menu (orientation/échelle du Lulmina) et au choix dans IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 3, version finale) : halo plasma en épaisseur absolue, opt-in par modèle (fix Lulmina)
+
+**Fait** : `PlasmaGlow.tsx` — les 16 couches gardent leur scale multiplicatif historique (1.50..3.16) par défaut, donc **les vaisseaux procéduraux rendent pixel-identique à avant** (ShiftDart non touché). Seuls les maillages flagués `userData.plasmaAbsoluteThickness = true` utilisent le profil d'**épaisseur absolue** (0.25..1.30 unités monde au-delà de la coque : `layerScale = 1 + thickness / hullWorldRadius`, `hullWorldRadius` = rayon boundingSphere x scale mesh x échelles parents). Le flag est posé par le modèle lui-même : `Lulmina.tsx` (`scene.traverse(o => o.userData.plasmaAbsoluteThickness = true)` en `useMemo`) — sur le Lulmina (coque GLB plate, rayon monde ~2.5) le halo dépassait la coque de 5.4 unités (boule de feu) ; il dépasse maintenant de 1.30 max. `tsc` propre hors préexistant, `/play?ship=lulmina` → 200.
+
+**Appris / incidents** : première version en épaisseur absolue pour TOUS les vaisseaux — Thierry a constaté que le rendu du ShiftDart changeait complètement → revert partiel : le multiplicatif reste le défaut, l'absolu devient un opt-in par modèle via `userData`. Un effet visuel ne doit jamais changer globalement quand on corrige un modèle précis.
+
+**Prochaine étape** : DÉCISION ACTÉE par Thierry le 29 nov. : le ShiftDart (et tous les vaisseaux procéduraux) gardent **le même rendu de plasma qu'avant** (halo multiplicatif) — l'épaisseur absolue reste réservée aux gros hulls GLB flagués. Thierry vérifie juste que le plasma du Lulmina reste joli en rentrée, puis commit + push. Ensuite au choix dans IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 (suite 4) : renommage Lulmina -> Lumina
+
+**Fait** : renommage complet « lulmina » -> « lumina » demandé par Thierry : `public/models/lulmina.glb` -> `lumina.glb`, `models/ships/Lulmina.tsx` -> `Lumina.tsx` (composant `Lumina`, constantes `LUMINA_SCALE` / `LUMINA_YAW`, URLs `/models/lumina.glb`), clé `"lumina"` dans `modelRegistry` (Entities.tsx), fiche `lumina` / `name: "LUMINA"` dans `SHIP_SHEETS` (PlayerShip.ts), commentaire PlasmaGlow.tsx. Les entrées d'historique du JOURNAL gardent l'ancien nom volontairement. `tsc` propre hors préexistant, `/models/lumina.glb` → 200 (48 185 864 o), `/play?ship=lumina` → 200.
+
+**Appris / incidents** : rien de cassé — le renommage touche un id de registre + une URL de fichier, rien en dur ailleurs (le menu lit `Object.keys(SHIP_SHEETS)`).
+
+**Prochaine étape** : commit + push par Thierry (tout le lot session 30 : Lumina + plasma opt-in + renommage + journal). Puis au choix dans IDEES.md : Lune au loin, souris, HUD.
+
+**Règle du projet** : une session = une victoire.

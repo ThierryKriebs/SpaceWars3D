@@ -14,6 +14,7 @@ import type { ShipSheet } from "@/types";
 import { ShiftSimple } from "./models/ships/ShiftSimple";
 import { ShiftDart } from "./models/ships/ShiftDart";
 import { Interceptor } from "./models/ships/Interceptor";
+import { Lumina } from "./models/ships/Lumina";
 import { makeShipCommands, type ShipCommands } from "./models/ships/shared/ThrusterKit";
 import { PlasmaGlow } from "./effects/PlasmaGlow";
 
@@ -27,6 +28,7 @@ export const modelRegistry: Record<string, ComponentType<ModelProps>> = {
   "shift-simple": ShiftSimple,
   "shift-dart": ShiftDart,
   "interceptor": Interceptor,
+  "lumina": Lumina,
 };
 
 // Note: <group>, <mesh>... need no import — r3f turns every THREE class into a JSX tag.

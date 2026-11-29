@@ -17,6 +17,7 @@ export type ShipStats = {
 export const SHIP_SHEETS: Record<string, ShipStats> = {
   "shift-dart": { name: "SHIFT DART", profile: "Polyvalent", thrustPower: 20, brakePower: 20, turnPower: 3, maxTurnRate: 1.5, maxSpeed: 30 },
   interceptor: { name: "INTERCEPTOR", profile: "Chasseur rapide et agile", thrustPower: 28, brakePower: 22, turnPower: 4, maxTurnRate: 2, maxSpeed: 40 },
+  lumina: { name: "LUMINA", profile: "Voyageur rapide et maniable", thrustPower: 24, brakePower: 18, turnPower: 3.5, maxTurnRate: 1.8, maxSpeed: 45 },
 };
 
 // Absolute reference per displayed stat: the selection menu draws its bars on a 0..100%

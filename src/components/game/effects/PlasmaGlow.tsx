@@ -34,8 +34,13 @@ const planetDirWorld = new THREE.Vector3();
 // shows its polygonal silhouette as a hard rim).
 // 16 thin, tightly packed layers with a gentle alpha slope -> continuous falloff
 // (8/12 discrete layers showed visible rings near the bow).
+// `scale` is the historical MULTIPLICATIVE scale (unchanged look for procedural hulls).
+// `thickness` is an ABSOLUTE world-units profile used ONLY for hulls flagged
+// userData.plasmaAbsoluteThickness (big flat GLB hulls like the Lumina, where a x3.16
+// multiplicative twin renders as a giant fireball around the ship).
 const HALO_LAYERS = Array.from({ length: 16 }, (_, i) => ({
-  scale: 1.5 + i * 0.11, // 1.50 .. 3.16
+  scale: 1.5 + i * 0.11, // 1.50 .. 3.16 — multiplicative, default
+  thickness: 0.25 + i * 0.07, // 0.25 .. 1.30 world units beyond the hull — GLB hulls only
   alpha: 0.28 - i * 0.016, // 0.28 .. 0.045
 }));
 
@@ -211,14 +216,27 @@ export function PlasmaGlow({ ship }: { ship: ShipSheet }) {
       if (!mesh.isMesh) return;
       const stdMat = mesh.material as THREE.MeshStandardMaterial;
       if (!stdMat?.isMeshStandardMaterial) return; // plumes (MeshBasicMaterial) are skipped
+      // World radius of this hull mesh: geometry radius x own scale x every parent scale
+      // (scales are static in our hierarchy — positions/rotations don't matter for this).
+      // Converts each layer's absolute thickness into a multiplicative twin scale.
+      mesh.geometry.computeBoundingSphere();
+      let chainScale = 1;
+      for (let p = mesh.parent; p; p = p.parent) chainScale *= p.scale.x;
+      const hullWorldRadius = (mesh.geometry.boundingSphere?.radius ?? 0) * mesh.scale.x * chainScale;
       // One halo twin per layer + one skin twin — same geometry, scaled around the mesh's
       // own center. The hull materials are NEVER modified (the old onBeforeCompile patch
       // made the whole ship fail to render).
       for (const [layerIndex, layer] of HALO_LAYERS.entries()) {
+        // GLB hulls flagged by their model opt into absolute thickness; everything else
+        // keeps the historical multiplicative scale, pixel-identical to before.
+        const layerScale =
+          mesh.userData.plasmaAbsoluteThickness === true && hullWorldRadius > 0
+            ? 1 + layer.thickness / hullWorldRadius
+            : layer.scale;
         const halo = new THREE.Mesh(mesh.geometry, haloMaterials[layerIndex]);
         halo.position.copy(mesh.position);
         halo.quaternion.copy(mesh.quaternion);
-        halo.scale.copy(mesh.scale).multiplyScalar(layer.scale);
+        halo.scale.copy(mesh.scale).multiplyScalar(layerScale);
         mesh.parent?.add(halo);
         haloMeshes.push(halo);
       }
