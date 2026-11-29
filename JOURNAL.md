@@ -1366,3 +1366,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (cette entrée JOURNAL). Puis au choix dans IDEES.md : item 4 **la Lune au loin** (recommandée — petit pas visuel dans l'environnement), item 6 souris (bouton enfoncé, futur `controls/mouse.ts`), item 7 HUD ; ou retravailler le modèle Interceptor en profondeur (actuellement temporaire).
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-11-29 — Session 30 : caméra (FOV / near) + étoiles en skybox — les bugs de profondeur réglés
+
+**Fait** : `world.ts` gagne `CAMERA_FOV = 55` (défaut r3f 75 — moins de distorsion de perspective aux bords) et `CAMERA_NEAR = 6` (défaut 0,1) ; `Scene.tsx` les utilise (`camera={{ fov: CAMERA_FOV, near: CAMERA_NEAR, far: 5000 }}`) ; `CameraRig.tsx` recule la caméra (offset 3,5 / 11) pour garder vaisseau + tuyères dans le cadre au fov 55 ; `Sun.tsx` compense la taille du soleil (`SUN_SCALE = tan(fov/2)/tan(75/2)` appliqué aux 4 sprites) pour garder sa taille d'avant. Fix **points noirs sur la planète de loin** : c'était du **z-fighting** surface↔nuages (écart 0,15 unité = précision du depth buffer à near 0,1, à 500 unités) → `CAMERA_NEAR = 6` résout (précision ~ z²/near ; limite haute ~7-8 unités = paroi au contact du vaisseau). Fix **étoiles devant la planète de loin** : `Stars.tsx` en mode **skybox** (`depthTest=false`, `depthWrite=false`, `transparent=false`, `renderOrder=-1`) → peintes en premier, la planète les recouvre toujours. Commité par Thierry : `96dbcb3` (barres de stats dégradées dans le menu sélection, `STAT_REFERENCE` dans `PlayerShip.ts`), `a89f7d6` (FOV 55), `ebada26` (camera_near). **Non commité** : `Stars.tsx` (skybox). Vérifié à chaque pas : `tsc --noEmit` propre hors démo/tempVaisseaux/layout, `GET /` et `/play` → 200, chunks servis conformes.
+
+**Appris / incidents** : (1) la distorsion d'un objet excentré = 1/cos θ, inévitable en perspective (Elite/Star Citizen à 60 vFOV l'ont aussi) — ni le fov ni la taille de la planète ne la corrigent ; acceptée. (2) Les points noirs de loin venaient du z-fighting (depth 24 bits, near 0,1), PAS des textures/mipmaps — testés puis revertés : alphaTest, fade de distance, nettoyage + blur du JPG des nuages (jimp temporaire, retiré après), mip bias. (3) `near` ne concerne QUE le rendu ; les collisions (`newton.ts`) n'en dépendent pas. (4) `setIndex((i) => ...)` reçoit l'index courant de React, pas de closure. (5) Étoiles = skybox (`renderOrder=-1`, `depthTest` off) pour rester derrière la planète à toute distance.
+
+**Prochaine étape** : commit + push par Thierry de `Stars.tsx` + cette entrée JOURNAL. Puis au choix dans IDEES.md : **la Lune au loin**, souris (bouton enfoncé, futur `controls/mouse.ts`), HUD.
+
+**Règle du projet** : une session = une victoire.
