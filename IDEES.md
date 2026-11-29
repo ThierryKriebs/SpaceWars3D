@@ -44,3 +44,9 @@ Ordre conseillé (petit → gros), validé par Thierry le 28 nov. 2026 :
 ## 2026-11-29 — Ajout demandé par Thierry
 
 - **Gros** : transformer les plumes des réacteurs en véritables particules de gaz — un vrai système de particules temps réel (spawn à la tuyère, durée de vie, vélocité + expansion, taille/alpha décroissants, shader custom) et non plus des sprites lissés. Classé gros car c'est un moteur à part entière : à valider côté perf avec les 28 tuyères du ShiftDart qui peuvent émettre en même temps.
+
+---
+
+## 2026-11-29 — Ajout demandé par Thierry (après le placement manuel des tuyères du Lumina)
+
+- **Gros** : un éditeur de vaisseau simple (page dev à part, ex. `/editor`) : le modèle 3D tourne dans un canvas (réutiliser `ShipPreview`), on **clique sur la coque** → raycast → une tuyère est posée exactement à ce point (paires miroir posées automatiquement pour garder la symétrie), et l'éditeur exporte la table `pos` à recopier dans la fiche du vaisseau. Classé gros car c'est un outil avec sa propre page, son état et son export — à côté de « un éditeur de niveau simple ». Idée née du constat que placer les 32 tuyères du Lumina en pixels/cm à l'aveugle a pris une dizaine d'itérations.
