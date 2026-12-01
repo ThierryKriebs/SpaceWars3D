@@ -1,10 +1,12 @@
 "use client";
 
 // ShipEditor.tsx — the /ship-editor dev stage: one ship seen from above (top-down camera),
-// with a 2D selector (◀ ▶) to browse the registry. Click-to-place comes in a later step.
+// with a 2D selector (◀ ▶) to browse the registry. Click on the hull logs the 3D point
+// (raycast); placing markers comes in a later step.
 // WebGL never renders on the server: loaded by app/ship-editor/page.tsx with dynamic(..., { ssr: false }).
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import type { Group } from "three";
 import { modelRegistry } from "./Entities";
 import { makeShipCommands } from "./models/ships/shared/ThrusterKit";
 
@@ -28,6 +30,21 @@ export default function ShipEditor() {
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
   const prev = () => setIndex((i) => (i > 0 ? i - 1 : SHIP_IDS.length - 1));
   const next = () => setIndex((i) => (i < SHIP_IDS.length - 1 ? i + 1 : 0));
+  
+  const shipLocalFrameRef = useRef<Group>(null); // group in three is an invisible 3D container it has its own position/rotation/scale
+                                                 // applied to all its children (=> ship model)
+  
+  // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
+  const handleHullClick = (e: ThreeEvent<PointerEvent>) => {
+    const worldPoint = e.point; // Vector3: world coordinates of the click on the hull
+
+    // Convert the world point to the ship's local frame (the group we move/rotate)
+    const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // editor frame (ship axes)
+    console.log(
+      "[ShipEditor] click world=" + worldPoint.toArray().map((n) => n.toFixed(3)),
+      "editorLocal=" + (localPoint?.toArray().map((n) => n.toFixed(3)) ?? "no ship frame")
+    );
+  };
   return (
     <>
       <Canvas
@@ -41,7 +58,10 @@ export default function ShipEditor() {
         <directionalLight position={[5, 8, -6]} intensity={1.4} />
         {/* GLB models load via useGLTF (suspense): without a boundary the Canvas would crash */}
         <Suspense fallback={null}>
-          <Model ctlRef={ctlRef} />
+          {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
+          <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
+            <Model ctlRef={ctlRef} />
+          </group>
         </Suspense>
       </Canvas>
       {/* 2D overlay: ship selector (top bar) */}
