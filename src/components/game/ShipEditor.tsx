@@ -85,6 +85,20 @@ export default function ShipEditor() {
           ▶
         </button>
       </div>
+      {/* bottom-left panel: placed nozzle points in the ship frame (x, y, z), to read and copy */}
+      <div className="absolute bottom-0 left-0 max-h-64 overflow-y-auto p-4 font-mono text-xs text-zinc-300">
+        {nozzlePoints.length === 0 ? (
+          <span className="text-zinc-500">aucune tuyère posée — clique sur la coque</span>
+        ) : (
+          <ul>
+            {nozzlePoints.map((p, i) => (
+              <li key={i}>
+                [{p[0].toFixed(3)}, {p[1].toFixed(3)}, {p[2].toFixed(3)}]
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
 }
