@@ -8,7 +8,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
-import { makeShipCommands } from "./models/ships/shared/ThrusterKit";
+import { makeShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -34,12 +34,16 @@ export default function ShipEditor() {
   const shipLocalFrameRef = useRef<Group>(null); // group in three is an invisible 3D container it has its own position/rotation/scale
                                                  // applied to all its children (=> ship model)
   
+  // Every hull click appends the clicked point (ship local frame) to the placed-nozzle list.
+  const [nozzlePoints, setNozzlePoints] = useState<Vec3[]>([]);
+
   // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
   const handleHullClick = (e: ThreeEvent<PointerEvent>) => {
     const worldPoint = e.point; // Vector3: world coordinates of the click on the hull
 
     // Convert the world point to the ship's local frame (the group we move/rotate)
-    const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // editor frame (ship axes)
+    const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // ship local frame
+    if (localPoint) setNozzlePoints((points) => [...points, [localPoint.x, localPoint.y, localPoint.z]]);
     console.log(
       "[ShipEditor] click world=" + worldPoint.toArray().map((n) => n.toFixed(3)),
       "editorLocal=" + (localPoint?.toArray().map((n) => n.toFixed(3)) ?? "no ship frame")
@@ -61,6 +65,13 @@ export default function ShipEditor() {
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
             <Model ctlRef={ctlRef} />
+            {/* red marker sphere at each placed nozzle point (inside the ship-frame group) */}
+            {nozzlePoints.map((p, i) => (
+              <mesh key={i} position={p}>
+                <sphereGeometry args={[0.06, 12, 12]} />
+                <meshBasicMaterial color="#ff3333" />
+              </mesh>
+            ))}
           </group>
         </Suspense>
       </Canvas>
