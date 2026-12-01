@@ -75,6 +75,10 @@ export default function DisplayMainMenu() {
           <button onClick={() => setSelectShip(true)} className={BUTTON}>
             VOL LIBRE
           </button>
+          {/* Dev link for now — reserved to admins later */}
+          <button onClick={() => router.push("/ship-editor")} className={BUTTON}>
+            SHIP EDITOR
+          </button>
         </div>
       )}
     </main>
