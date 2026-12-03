@@ -41,6 +41,21 @@ const VIEW_CAMERA_POSITIONS: Record<EditorView, [number, number, number]> = {
   right: [10, 0.01, 0],
 };
 
+// Exhaust direction per view, in the SHIP frame: the gas blows from the camera side
+// toward the ship — i.e. the opposite of the camera position, which is the view axis.
+const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
+  top: [0, 1, 0],
+  bottom: [0, -1, 0],
+  bow: [0, 0, -1],
+  stern: [0, 0, 1],
+  left: [-1, 0, 0],
+  right: [1, 0, 0],
+};
+
+// A placed nozzle in the editor: pos = hull point (lever arm), exhaust = gas ejection
+// direction, both in the ship local frame.
+type PlacedNozzle = { pos: Vec3; exhaust: Vec3 };
+
 // Move the Canvas camera to the active view and point it at the origin.
 function CameraRig({ view }: { view: EditorView }) {
   const { camera } = useThree();
@@ -64,8 +79,8 @@ export default function ShipEditor() {
   const shipLocalFrameRef = useRef<Group>(null); // group in three is an invisible 3D container it has its own position/rotation/scale
                                                  // applied to all its children (=> ship model)
   
-  // Every hull click appends the clicked point (ship local frame) to the placed-nozzle list.
-  const [nozzlePoints, setNozzlePoints] = useState<Vec3[]>([]);
+  // Every hull click appends one placed nozzle (pos + exhaust, ship local frame).
+  const [nozzlePoints, setNozzlePoints] = useState<PlacedNozzle[]>([]);
 
   // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
@@ -73,11 +88,18 @@ export default function ShipEditor() {
 
     // Convert the world point to the ship's local frame (the group we move/rotate)
     const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // ship local frame
-    if (localPoint) setNozzlePoints((prevPoints) => [...prevPoints, [localPoint.x, localPoint.y, localPoint.z]]);
-    console.log(
-      "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
-      "editorLocal=" + (localPoint?.toArray().map((coord) => coord.toFixed(3)) ?? "no ship frame")
-    );
+    if (localPoint) {
+      const pos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
+      // Exhaust = axis of the active view, blowing from the camera side toward the ship
+      // (already in the ship frame — the views are defined in that frame).
+      const exhaust = VIEW_EXHAUSTS[view];
+      setNozzlePoints((prevPoints) => [...prevPoints, { pos, exhaust }]);
+      console.log(
+        "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
+        "pos=" + pos.map((coord) => coord.toFixed(3)),
+        "exhaust=" + exhaust.map((coord) => coord.toFixed(3))
+      );
+    }
   };
   return (
     <>
@@ -96,8 +118,8 @@ export default function ShipEditor() {
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
             <Model ctlRef={ctlRef} />
             {/* red marker sphere at each placed nozzle point (inside the ship-frame group) */}
-            {nozzlePoints.map(([x, y, z], pointIndex) => (
-              <mesh key={pointIndex} position={[x, y, z]}>
+            {nozzlePoints.map((nozzle, pointIndex) => (
+              <mesh key={pointIndex} position={nozzle.pos}>
                 <sphereGeometry args={[0.06, 12, 12]} />
                 <meshBasicMaterial color="#ff3333" />
               </mesh>
@@ -134,15 +156,15 @@ export default function ShipEditor() {
           ))}
         </select>
       </div>
-      {/* bottom-left panel: placed nozzle points in the ship frame (x, y, z), to read and copy */}
+      {/* bottom-left panel: placed nozzles (pos + exhaust in the ship frame), to read and copy */}
       <div className="absolute bottom-0 left-0 max-h-64 overflow-y-auto p-4 font-mono text-xs text-zinc-300">
         {nozzlePoints.length === 0 ? (
           <span className="text-zinc-500">aucune tuyère posée — clique sur la coque</span>
         ) : (
           <ul>
-            {nozzlePoints.map(([x, y, z], pointIndex) => (
+            {nozzlePoints.map(({ pos: [x, y, z], exhaust: [ex, ey, ez] }, pointIndex) => (
               <li key={pointIndex}>
-                [{x.toFixed(3)}, {y.toFixed(3)}, {z.toFixed(3)}]
+                pos [{x.toFixed(3)}, {y.toFixed(3)}, {z.toFixed(3)}] — exhaust [{ex.toFixed(3)}, {ey.toFixed(3)}, {ez.toFixed(3)}]
               </li>
             ))}
           </ul>
