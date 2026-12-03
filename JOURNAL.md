@@ -1642,3 +1642,51 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 8) : titre « Editeur de vaisseau » déplacé en haut à gauche
+
+**Fait** : `app/ship-editor/page.tsx` — overlay principal passé de `items-center justify-center` à `items-start justify-start p-4` ; le titre n'est plus au centre, il est en haut à gauche (haut centre = sélecteur de vaisseau, haut droit = dropdown de vue). `tsc --noEmit` : aucune erreur sur la page.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 9) : titre de page centré sur X, en haut
+
+**Fait** : `app/ship-editor/page.tsx` — overlay passé à `items-center justify-start` : « Editeur de vaisseau » est en haut, centré horizontalement. `tsc --noEmit` : aucune erreur. Point ouvert : le sélecteur de vaisseau (◀ ▶) de ShipEditor est aussi centré en haut -> risque de superposition, à décaler si besoin.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 10) : hiérarchie du haut d'écran — titre seul tout en haut, contrôles en-dessous
+
+**Fait** : dans `ShipEditor.tsx`, le sélecteur de vaisseau (◀ ▶) et le dropdown de vue passent de `top-0` à `top-16` : plus rien n'est aussi haut que le titre « Editeur de vaisseau » (page.tsx, top centré). `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 11) : ajustement manuel de Thierry — titre remonté (p-2), contrôles en top-8
+
+**Fait** : Thierry a ajusté lui-même : `page.tsx` en `p-2`, sélecteur + dropdown en `top-8` dans ShipEditor. Hiérarchie haut d'écran validée visuellement.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.

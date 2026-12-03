@@ -13,7 +13,7 @@ export default function Page() {
     <div className="bg-black">
       <ShipEditor />
       {/* 2D overlay above the Canvas */}
-      <main className="pointer-events-none absolute inset-0 flex min-h-screen flex-col items-center justify-center bg-transparent text-zinc-100">
+      <main className="pointer-events-none absolute inset-0 flex min-h-screen flex-col items-center justify-start bg-transparent p-2 text-zinc-100">
         <h1 className="text-3xl font-bold tracking-widest">Editeur de vaisseau</h1>
       </main>
     </div>

@@ -106,7 +106,7 @@ export default function ShipEditor() {
         </Suspense>
       </Canvas>
       {/* 2D overlay: ship selector (top bar) */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-6 p-4 text-zinc-100">
+      <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800" aria-label="Vaisseau précédent">
           ◀
         </button>
@@ -117,7 +117,7 @@ export default function ShipEditor() {
       </div>
       {/* view selector (top-right): dropdown of the six ship-side views — the active view
           sets the camera and, in a later step, the exhaust axis of newly placed nozzles */}
-      <div className="absolute right-0 top-0 p-4 text-sm text-zinc-100">
+      <div className="absolute right-0 top-8 p-4 text-sm text-zinc-100">
         <label htmlFor="view-select" className="mb-1 block text-xs text-zinc-400">
           sélectionner la vue
         </label>
