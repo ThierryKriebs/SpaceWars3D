@@ -13,18 +13,48 @@ import { makeShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
 
-// Point the Canvas camera at the origin once mounted.
-function LookAtOrigin() {
+// The six editor views, named after the SHIP sides (game ship frame: bow = -Z, stern = +Z,
+// up = +Y, left = -X, right = +X — see Interceptor/ShiftDart "nose pointing forward (-z)"):
+// the camera sits on that side of the ship and looks at the origin.
+// The active view will also pick the exhaust axis for future clicks (next step).
+type EditorView = "top" | "bottom" | "bow" | "stern" | "left" | "right";
+
+const VIEWS: EditorView[] = ["top", "bottom", "bow", "stern", "left", "right"];
+
+const VIEW_LABELS: Record<EditorView, string> = {
+  top: "dessus",
+  bottom: "dessous",
+  bow: "proue",
+  stern: "poupe",
+  left: "gauche",
+  right: "droite",
+};
+
+// Camera position per view. The tiny 0.01 offset on the other axes avoids the
+// degenerate lookAt when the view direction is exactly parallel to camera.up.
+const VIEW_CAMERA_POSITIONS: Record<EditorView, [number, number, number]> = {
+  top: [0, 10, 0.01],
+  bottom: [0, -10, 0.01],
+  bow: [0, 0.01, -10],
+  stern: [0, 0.01, 10],
+  left: [-10, 0.01, 0],
+  right: [10, 0.01, 0],
+};
+
+// Move the Canvas camera to the active view and point it at the origin.
+function CameraRig({ view }: { view: EditorView }) {
   const { camera } = useThree();
   useEffect(() => {
+    camera.position.set(...VIEW_CAMERA_POSITIONS[view]);
     camera.lookAt(0, 0, 0);
-  }, [camera]);
+  }, [camera, view]);
   return null;
 }
 
 export default function ShipEditor() {
   const ctlRef = useRef(makeShipCommands()); // models receive the command envelope; unused here
   const [index, setIndex] = useState(0); // which ship is shown
+  const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
@@ -54,10 +84,10 @@ export default function ShipEditor() {
       <Canvas
         // Top-down view: camera straight above the ship. The tiny z offset (0.01) avoids the
         // degenerate lookAt when the view direction is exactly parallel to camera.up.
-        camera={{ position: [0, 10, 0.01], fov: 45 }}
+        camera={{ position: VIEW_CAMERA_POSITIONS.top, fov: 45 }}
         style={{ width: "100vw", height: "100vh" }}
       >
-        <LookAtOrigin />
+        <CameraRig view={view} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[5, 8, -6]} intensity={1.4} />
         {/* GLB models load via useGLTF (suspense): without a boundary the Canvas would crash */}
@@ -84,6 +114,25 @@ export default function ShipEditor() {
         <button onClick={next} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800" aria-label="Vaisseau suivant">
           ▶
         </button>
+      </div>
+      {/* view selector (top-right): dropdown of the six ship-side views — the active view
+          sets the camera and, in a later step, the exhaust axis of newly placed nozzles */}
+      <div className="absolute right-0 top-0 p-4 text-sm text-zinc-100">
+        <label htmlFor="view-select" className="mb-1 block text-xs text-zinc-400">
+          sélectionner la vue
+        </label>
+        <select
+          id="view-select"
+          value={view}
+          onChange={(event) => setView(event.target.value as EditorView)}
+          className="rounded border border-zinc-700 bg-zinc-900 px-3 py-1 hover:bg-zinc-800"
+        >
+          {VIEWS.map((viewName) => (
+            <option key={viewName} value={viewName}>
+              {VIEW_LABELS[viewName]}
+            </option>
+          ))}
+        </select>
       </div>
       {/* bottom-left panel: placed nozzle points in the ship frame (x, y, z), to read and copy */}
       <div className="absolute bottom-0 left-0 max-h-64 overflow-y-auto p-4 font-mono text-xs text-zinc-300">

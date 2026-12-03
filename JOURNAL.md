@@ -1570,3 +1570,75 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : discuter/valider le renommage, puis pas 11 revu (miroir en option) avec explications avant chaque ligne. Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 2) : pas 11 morceau 1 — boutons de vue dessus/face/côté
+
+**Fait** : `EditorView` ("top"|"front"|"side") + `VIEW_CAMERA_POSITIONS` + `CameraRig` (remplace `LookAtOrigin`) + 3 boutons en haut à droite ; la caméra se place sur l'axe de la vue et regarde l'origine. Règle actée pour la suite : exhaust = axe de la vue active, signe vers la caméra ; les tables existantes (Lumina...) sont des placements manuels imparfaits, PAS une référence. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : la normale de la face ne sera PAS l'exhaust (contre-exemple du cylindre) ; les exhaust diagonaux type [0.14, 0.78, -0.61] seront à réévaluer plus tard.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue, signe vers caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 3) : les 3 vues ambiguës remplacées par 6 vues nommées d'après le vaisseau
+
+**Fait** : `EditorView` = top/bottom/bow/stern/left/right avec labels dessus/dessous/proue/poupe/gauche/droite ; `VIEW_CAMERA_POSITIONS` sur les 6 côtés (convention repère vaisseau actée : proue = -X, poupe = +X, dessus = +Y, d'après les tables Lumina). 6 boutons en haut à droite. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : « face »/« côté » étaient ambiguës (quelle face ? quel côté ?) — les vues sont nommées par la direction du vaisseau vue par la caméra ; l'exhaust de la vue = direction caméra -> vaisseau (ex: dessus -> [0,1,0]).
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 4) : correction des vues proue/poupe/gauche/droite (axe long du vaisseau = Z, pas X)
+
+**Fait** : convention corrigée d'après le code (Interceptor/ShiftSimple « nose pointing forward (-z) », ShiftDart nose z=-2.35 / tail z=+1.85, Lumina « ships point toward -Z ») : repère vaisseau = proue -Z, poupe +Z, dessus +Y, gauche -X, droite +X. `VIEW_CAMERA_POSITIONS` : bow [0,0.01,-10], stern [0,0.01,10], left [-10,0.01,0], right [10,0.01,0]. `tsc` propre sur ShipEditor. Exhaust futur par vue : proue [0,0,-1], poupe [0,0,1], gauche [-1,0,0], droite [1,0,0].
+
+**Appris / incidents** : l'axe long du vaisseau en jeu est Z (le -X de Lumina n'est que son repère LOCAL GLB, corrigé par LUMINA_YAW) — l'éditeur travaille dans le repère vaisseau (le groupe shipLocalFrameRef), d'où l'inversion.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 5) : renommage `v` -> `viewName` dans le sélecteur de vues
+
+**Fait** : renommage de la variable du `VIEWS.map(...)` (boutons de vue) en `viewName` ; comportement identique. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 6) : sélecteur de vue en liste déroulante
+
+**Fait** : les 6 boutons de vue remplacés par un `<select>` en haut à droite (`value={view}`, `onChange` -> `setView(event.target.value as EditorView)`) ; une seule ligne d'espace au lieu de 6 boutons. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 7) : titre « sélectionner la vue » au-dessus du dropdown
+
+**Fait** : `<label htmlFor="view-select">` ajouté au-dessus du `<select>` (id correspondant, aria-label retiré car le label suffit). `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : morceau 2 — au clic, enregistrer pos + exhaust (axe de la vue active, signe vers la caméra) et l'afficher dans le panneau. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
