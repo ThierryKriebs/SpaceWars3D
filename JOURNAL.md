@@ -1834,3 +1834,20 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : étape 1 avec « go » : rendre interceptor/shift-simple éditables (table RCS_NOZZLES + Thruster + SHIP_TABLES). Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (point d'étape) : où on en est de l'éditeur de vaisseau
+
+**Fait / état actuel** :
+- `/ship-editor` fonctionnel : sélecteur de vaisseau, 6 vues nommées (dessus/dessous/proue/poupe/gauche/droite) en dropdown titré, caméra sur l'axe de la vue (repère vaisseau : proue -Z, poupe +Z, haut +Y, gauche -X, droite +X), clic coque = sphère rouge + enregistrement `{pos, exhaust}` (exhaust = axe de la vue, signe caméra→vaisseau), panneau bottom-left lisible `pos [...] — exhaust [...]`, titre de page en haut centré (p-2), contrôles en top-8.
+- Route API dev `POST /api/ship-editor/save` testée (POST lumina et shift-dart → ok) : remplace le bloc table dans le fichier du vaisseau, dev-only.
+- Standards actés : table de tuyères = toujours `const RCS_NOZZLES: RcsNozzle[] = [...]` (jamais d'export) — appliqué à Lumina (renommé depuis LUMINA_NOZZLES) et ShiftDart (export retiré). SHIP_TABLES ne mappe plus que shipId -> fichier.
+- delta installé (winget) + `core.pager = delta --side-by-side` (visible dans un NOUVEAU terminal).
+- Conventions : noms de variables explicites, `Vec3` partout (jamais de tuple brut), commentaires en anglais dans le code.
+
+**Appris / incidents** : « point suivant » = désigner, pas coder (règle 1 : attendre « go ») ; git restore annule aussi les renommages faits avant le test ; ne jamais mettre le pattern exact de la regex de save dans un commentaire au-dessus de la table ; un navigateur ne peut pas écrire sur le disque -> route API Next.js en dev.
+
+**Prochaine étape** : 1) rendre interceptor/shift-simple éditables (table RCS_NOZZLES + <Thruster/> + entrée SHIP_TABLES), 2) validation des 6 axes (≥2 tuyères/axe, force=-exhaust, couple=pos×force) + auto-remplissage de `fires`, 3) bouton « enregistrer » + confirmation + POST. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
