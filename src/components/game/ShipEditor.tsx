@@ -38,15 +38,15 @@ export default function ShipEditor() {
   const [nozzlePoints, setNozzlePoints] = useState<Vec3[]>([]);
 
   // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
-  const handleHullClick = (e: ThreeEvent<PointerEvent>) => {
-    const worldPoint = e.point; // Vector3: world coordinates of the click on the hull
+  const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
+    const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
     // Convert the world point to the ship's local frame (the group we move/rotate)
     const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // ship local frame
-    if (localPoint) setNozzlePoints((points) => [...points, [localPoint.x, localPoint.y, localPoint.z]]);
+    if (localPoint) setNozzlePoints((prevPoints) => [...prevPoints, [localPoint.x, localPoint.y, localPoint.z]]);
     console.log(
-      "[ShipEditor] click world=" + worldPoint.toArray().map((n) => n.toFixed(3)),
-      "editorLocal=" + (localPoint?.toArray().map((n) => n.toFixed(3)) ?? "no ship frame")
+      "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
+      "editorLocal=" + (localPoint?.toArray().map((coord) => coord.toFixed(3)) ?? "no ship frame")
     );
   };
   return (
@@ -66,8 +66,8 @@ export default function ShipEditor() {
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
             <Model ctlRef={ctlRef} />
             {/* red marker sphere at each placed nozzle point (inside the ship-frame group) */}
-            {nozzlePoints.map((p, i) => (
-              <mesh key={i} position={p}>
+            {nozzlePoints.map(([x, y, z], pointIndex) => (
+              <mesh key={pointIndex} position={[x, y, z]}>
                 <sphereGeometry args={[0.06, 12, 12]} />
                 <meshBasicMaterial color="#ff3333" />
               </mesh>
@@ -91,9 +91,9 @@ export default function ShipEditor() {
           <span className="text-zinc-500">aucune tuyère posée — clique sur la coque</span>
         ) : (
           <ul>
-            {nozzlePoints.map((p, i) => (
-              <li key={i}>
-                [{p[0].toFixed(3)}, {p[1].toFixed(3)}, {p[2].toFixed(3)}]
+            {nozzlePoints.map(([x, y, z], pointIndex) => (
+              <li key={pointIndex}>
+                [{x.toFixed(3)}, {y.toFixed(3)}, {z.toFixed(3)}]
               </li>
             ))}
           </ul>
