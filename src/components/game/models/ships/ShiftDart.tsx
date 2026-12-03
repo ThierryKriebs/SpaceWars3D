@@ -56,7 +56,8 @@ export { makeShipCommands, ShipEnv, nozzleIntensity };
    Add/remove a nozzle = one line here, NOTHING else.
    ============================================================================ */
 
-export const RCS_NOZZLES: RcsNozzle[] = [
+// Standard (ship-editor save route): nozzle tables are never exported.
+const RCS_NOZZLES: RcsNozzle[] = [
   // ---- NOSE (max lever arm on z: pitch + yaw) — drilled
   //      INTO THE 4 FACETS of the hull diamond, tangent plate.
   //      Jets of the same command leave in MIRROR PAIRS →

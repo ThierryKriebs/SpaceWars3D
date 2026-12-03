@@ -1726,3 +1726,111 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : redemander le pas 12 (export RcsNozzle[]) quand Thierry le jugera bon, avec un « go » explicite. Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 15) : route API dev `POST /api/ship-editor/save` (écrit la table de tuyères dans le fichier du vaisseau)
+
+**Fait** : `src/app/api/ship-editor/save/route.ts` créé — dev-only (403 en production), shipId mappé vers le fichier/table (lumina→Lumina.tsx/LUMINA_NOZZLES, shift-dart→ShiftDart.tsx/RCS_NOZZLES), remplace le bloc table par regex, écrit le fichier. Testé en dev : POST lumina → `{"ok":true,"count":1}` et table écrite proprement ; shipId inconnu → 400. Lumina.tsx restauré après test. `tsc` propre. (Interceptor/ShiftSimple n'ont pas de table RcsNozzle — hors périmètre pour l'instant.)
+
+**Appris / incidents** : le navigateur ne peut pas écrire sur le disque -> la route API Next.js est le pont. Prochaine étape : bouton « enregistrer » + confirmation + validation des axes (≥2 tuyères par axe translation/rotation) côté éditeur.
+
+**Prochaine étape** : morceau suivant — validation géométrique des 6 axes (force = -exhaust, couple = pos × force) avant POST, puis bouton + confirm() dans ShipEditor. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 16) : décision — tester l'éditeur sur les vaisseaux inachevés (interceptor, shift-simple)
+
+**Fait** : décision actée par Thierry : la route de save ne couvre pour l'instant que lumina/shift-dart (seuls à avoir une table RcsNozzle[]). Prochaine étape : ajouter une table + <Thruster/> à Interceptor.tsx et ShiftSimple.tsx pour les rendre éditables/sauvegardables, et tester dessus (vaisseaux pas finis = rien à casser). lumina/shift-dart restent intacts.
+
+**Appris / incidents** : Interceptor.tsx et ShiftSimple.tsx n'ont aucune table RcsNozzle pour l'instant.
+
+**Prochaine étape** : 1) rendre interceptor/shift-simple éditables (table + Thruster + entrée dans SHIP_TABLES), 2) validation des 6 axes (≥2 tuyères/axe), 3) bouton enregistrer + confirmation + POST. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 17) : renommage des helpers de formatage dans la route save
+
+**Fait** : dans `route.ts`, `fmt` -> `formatNumber` (`n` -> `value`), `vec` -> `formatVec3` (`v` -> `tuple`, call site `n` -> `nozzle`). `tsc --noEmit` : aucune erreur sur la route.
+
+**Appris / incidents** : penser aux call sites lors d'un renommage (grep après coup).
+
+**Prochaine étape** : rendre interceptor/shift-simple éditables (étape 1 du plan), avec « go » explicite. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 18) : formatVec3 utilise le type Vec3 du projet (convention)
+
+**Fait** : dans la route save, le paramètre `tuple: [number, number, number]` devient `vector: Vec3` (type importé de ThrusterKit, comme partout dans le projet). `tsc --noEmit` : aucune erreur.
+
+**Appris / incidents** : convention réaffirmée — jamais de type tuple brut `[number, number, number]` en litteral, toujours `Vec3`.
+
+**Prochaine étape** : étape 1 avec « go » explicite : rendre interceptor/shift-simple éditables. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 19) : renommage `nozzle` -> `newNozzle` dans la route save
+
+**Fait** : dans le `body.nozzles.map(...)` de la route, le paramètre `nozzle` devient `newNozzle` (4 usages) pour marquer que c'est le contenu neuf écrit dans le fichier. `tsc --noEmit` : aucune erreur. Clarifié aussi : `fires` = commande de pilotage qui allume la tuyère (PAS un tir d'arme).
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : étape 1 avec « go » explicite : rendre interceptor/shift-simple éditables. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 20) : renommage `lines` -> `newLines` dans la route save
+
+**Fait** : `lines` devient `newLines` (déclaration + `newLines.join("\n")` dans newTable) ; grep confirme plus aucune occurrence de l'ancien nom. `tsc --noEmit` : aucune erreur.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : étape 1 avec « go » explicite : rendre interceptor/shift-simple éditables. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 21) : `table` -> `nozzleTable` dans SHIP_TABLES (route save)
+
+**Fait** : le champ `table` de SHIP_TABLES devient `nozzleTable` (déclaration, 2 entrées, 3 usages `entry.nozzleTable`) ; grep confirme zéro reste de l'ancien nom. `tsc --noEmit` : aucune erreur.
+
+**Appris / incidents** : rien.
+
+**Prochaine étape** : étape 1 avec « go » explicite : rendre interceptor/shift-simple éditables. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 22) : standard « table de tuyères jamais exportée » + regex simplifiée
+
+**Fait** : standard acté : toute table = `const <NOM>_NOZZLES: RcsNozzle[] = [ ... ];` sans export. `route.ts` : regex sans `(?:export )?` ; `ShiftDart.tsx` : `export` retiré de RCS_NOZZLES (rien ne l'importait). Test POST shift-dart → ok, table réécrite proprement, fichier restauré puis export retiré à nouveau. `tsc` propre hors préexistant.
+
+**Appris / incidents** : git restore après le test a aussi annulé le retrait de export — il a fallu le réappliquer.
+
+**Prochaine étape** : étape 1 avec « go » : rendre interceptor/shift-simple éditables (table + Thruster + SHIP_TABLES). Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 23) : standard « RCS_NOZZLES » partout (nom de table unique)
+
+**Fait** : `route.ts` : constante `NOZZLE_TABLE = "RCS_NOZZLES"`, SHIP_TABLES ne garde que le nom de fichier, regex/newTable/match error utilisent NOZZLE_TABLE. `Lumina.tsx` : LUMINA_NOZZLES -> RCS_NOZZLES (3 usages : déclaration, RCS_NOZZLES_SIZED, rendu). `ShiftDart.tsx` avait déjà RCS_NOZZLES. Test POST lumina -> ok, table écrite sous le nouveau nom. `tsc` propre hors préexistant, zéro LUMINA_NOZZLES restant.
+
+**Appris / incidents** : piège : un commentaire contenant textuellement `const RCS_NOZZLES: RcsNozzle[] = [` est matché par la regex de save -> le git restore de test a annulé le renommage (réappliqué). Règle : ne jamais écrire le pattern exact de la regex dans un commentaire au-dessus de la table.
+
+**Prochaine étape** : étape 1 avec « go » : rendre interceptor/shift-simple éditables (table RCS_NOZZLES + Thruster + SHIP_TABLES). Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.

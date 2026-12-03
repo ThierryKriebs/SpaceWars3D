@@ -15,7 +15,9 @@ const LUMINA_YAW = -Math.PI / 2;
 // LUMINA_SCALE/LUMINA_YAW to the thrusters exactly like to the hull). Axes in this space:
 // nose -X, tail +X, up +Y, and GLB +Z = ship's left. exhaust = gas ejection direction
 // (force on the ship = -exhaust). One line per nozzle, rendered by the shared <Thruster/>.
-const LUMINA_NOZZLES: RcsNozzle[] = [
+// Standard (ship-editor save route): every ship declares its nozzle table under
+// the name RCS_NOZZLES (never exported, always the same name).
+const RCS_NOZZLES: RcsNozzle[] = [
   // main engines at the tail (x ~0.9, the two side orifices z +-0.2 — no center one)
   { id: "main-R", pos: [0.9, 0.05, -0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
   { id: "main-L", pos: [0.9, 0.05, 0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
@@ -68,7 +70,7 @@ const LUMINA_NOZZLES: RcsNozzle[] = [
 // The wrapper group scales the thrusters by LUMINA_SCALE exactly like the hull — so a plume
 // drawn in local units comes out LUMINA_SCALE times bigger than on the other ships.
 // Divide it back: world plume size ends up identical to the ShiftDart's.
-const LUMINA_NOZZLES_SIZED: RcsNozzle[] = LUMINA_NOZZLES.map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
+const RCS_NOZZLES_SIZED: RcsNozzle[] = RCS_NOZZLES.map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
 
 export function Lumina({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
   const { scene } = useGLTF("/models/lumina.glb");
@@ -87,7 +89,7 @@ export function Lumina({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
       <primitive object={scene} />
       {/* the plumes: shared ThrusterKit nozzles driven by the command envelope (ctlRef),
           positions in GLB local units so the wrapper scales/rotates them with the hull */}
-      {LUMINA_NOZZLES_SIZED.map((n) => (
+      {RCS_NOZZLES_SIZED.map((n) => (
         // bare: plume only — the GLB hull already has black orifices at these spots,
         // no 3D nozzle hardware on top
         <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} bare />
