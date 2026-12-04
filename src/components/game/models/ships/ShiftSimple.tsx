@@ -1,5 +1,14 @@
 // The ShiftSimple mockup (the "pencil" placeholder ship) — pure visuals, no logic (models/ decide nothing).
-export function ShiftSimple() {
+import { useMemo, type MutableRefObject } from "react";
+
+import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
+
+// Nozzle table of this ship, placed via /ship-editor and written back by the dev save route
+// (standard: declared under the name RCS_NOZZLES, never exported, always the same name).
+const RCS_NOZZLES: RcsNozzle[] = [];
+
+export function ShiftSimple({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
+  const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   return (
     <group>
       {/* nose cone, pointing forward (-z) */}
@@ -12,6 +21,10 @@ export function ShiftSimple() {
         <cylinderGeometry args={[0.4, 0.4, 3, 8]} />
         <meshStandardMaterial color="#667788" />
       </mesh>
+      {/* RCS nozzles from the table, driven by the command envelope (ctlRef) */}
+      {RCS_NOZZLES.map((n) => (
+        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} />
+      ))}
     </group>
   );
 }

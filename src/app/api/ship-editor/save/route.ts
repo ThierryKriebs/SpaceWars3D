@@ -15,6 +15,8 @@ const NOZZLE_TABLE = "RCS_NOZZLES";
 const SHIP_TABLES: Record<string, { file: string }> = {
   lumina: { file: "Lumina.tsx" },
   "shift-dart": { file: "ShiftDart.tsx" },
+  interceptor: { file: "Interceptor.tsx" },
+  "shift-simple": { file: "ShiftSimple.tsx" },
 };
 
 const SHIPS_DIR = path.join(process.cwd(), "src/components/game/models/ships");

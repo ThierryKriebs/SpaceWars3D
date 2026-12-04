@@ -1,5 +1,14 @@
 // The Interceptor mockup — angular light fighter, pure visuals, no logic (models/ decide nothing).
-export function Interceptor() {
+import { useMemo, type MutableRefObject } from "react";
+
+import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
+
+// Nozzle table of this ship, placed via /ship-editor and written back by the dev save route
+// (standard: declared under the name RCS_NOZZLES, never exported, always the same name).
+const RCS_NOZZLES: RcsNozzle[] = [];
+
+export function Interceptor({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
+  const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   return (
     <group>
       {/* nose spike, pointing forward (-z) */}
@@ -35,6 +44,10 @@ export function Interceptor() {
         <sphereGeometry args={[0.28, 8, 8]} />
         <meshStandardMaterial color="#223344" />
       </mesh>
+      {/* RCS nozzles from the table, driven by the command envelope (ctlRef) */}
+      {RCS_NOZZLES.map((n) => (
+        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} />
+      ))}
     </group>
   );
 }
