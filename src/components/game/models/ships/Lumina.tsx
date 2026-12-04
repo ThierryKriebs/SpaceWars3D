@@ -90,9 +90,9 @@ export function Lumina({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
       {/* the plumes: shared ThrusterKit nozzles driven by the command envelope (ctlRef),
           positions in GLB local units so the wrapper scales/rotates them with the hull */}
       {RCS_NOZZLES_SIZED.map((n) => (
-        // bare: plume only — the GLB hull already has black orifices at these spots,
+        // plumeOnly: plume only — the GLB hull already has black orifices at these spots,
         // no 3D nozzle hardware on top
-        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} bare />
+        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} plumeOnly />
       ))}
     </group>
   );

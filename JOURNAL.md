@@ -1851,3 +1851,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : 1) rendre interceptor/shift-simple éditables (table RCS_NOZZLES + <Thruster/> + entrée SHIP_TABLES), 2) validation des 6 axes (≥2 tuyères/axe, force=-exhaust, couple=pos×force) + auto-remplissage de `fires`, 3) bouton « enregistrer » + confirmation + POST. Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-03 — Session 32 (suite 24) : vision ShipEditor actée, VIEW_FIRES simplifié, renommage plumeOnly
+
+**Fait** : (1) **Bloc 1** — `interceptor` et `shift-simple` rendus éditables : table `RCS_NOZZLES` vide + rendu `<Thruster/>` + entrées dans `SHIP_TABLES` de la route save ; POST testé OK sur les deux (`{"ok":true,"count":1}`), fichiers restaurés après test. (2) **Bloc 2 simplifié selon la vision Thierry** — `determineFiresForNozzle` (force = -exhaust + produit vectoriel pos × force) supprimé, remplacé par la table `VIEW_FIRES` (vue → fires : top → `{lift:-1}`, bottom → `{lift:1}`, bow → `{trans:-1}`, stern → `{trans:1}`, left → `{strafe:1}`, right → `{strafe:-1}`) : la plume pousse selon l'axe de la vue, le vaisseau est poussé dans l'autre sens, aucun calcul. La couverture des 6 axes (≥2/axe) reste affichée dans le panneau. (3) **Renommage `bare` → `plumeOnly`** (prop du `<Thruster/>` dans ThrusterKit + usage dans Lumina, 9 occurrences). (4) **Vision actée pour la suite de l'éditeur** (à implémenter, PAS fait) : toolbar d'actions extensible (plumes, destructions, animations de soute, objets greffés type radar) ; bouton « poser » dédié + clic sur une plume existante = menu d'édition (supprimer/déplacer/modifier) ; options de symétrie X/Y (poser 2 ou 4 RCS d'un coup) ; choix plume seule (`plumeOnly`, coque déjà équipée d'orifices) vs RCS 3D (modèle au choix dont ceux du ShiftDart, taille + orientation selon la normale de la coque au point cliqué, profondeur d'enfoncement réglable) — demandera d'enrichir `RcsNozzle` (champ `plumeOnly`, modèle, taille, profondeur). Vérifié : `tsc --noEmit` propre hors préexistant (Terre2065/tempVaisseaux), `GET /ship-editor` et `GET /play?ship=lumina` → 200, chunk dev contient `VIEW_FIRES`. Non commité : Thierry committera.
+
+**Appris / incidents** : le produit vectoriel du couple ne servait qu'au rendu visuel (la physique de rotation vit dans `newton.ts`, les plumes sont purement cosmétiques) — supprimé sans perte de gameplay. Discussion nommage : `bare` jugé peu clair → `plumeOnly` retenu (dit exactement ce qui est rendu). Rappel : `fires: { pitch?: 1 | -1; ... }` = objet optionnel par axe, valeur = signe de la commande.
+
+**Prochaine étape** : bloc 3 — bouton « enregistrer » dans ShipEditor (bloqué tant qu'un axe des 6 est sous 2 tuyères) + confirmation + POST vers `/api/ship-editor/save` ; puis la toolbar / le bouton « poser » selon la vision actée. Commit + push par Thierry.
+
+**Règle du projet** : une session = une victoire.

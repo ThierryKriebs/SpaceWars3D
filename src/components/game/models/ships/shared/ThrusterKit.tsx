@@ -120,15 +120,15 @@ export function Thruster({
   nozzle,
   ctlRef,
   registry,
-  bare = false,
+  plumeOnly = false,
 }: {
   nozzle: RcsNozzle;
   ctlRef: React.MutableRefObject<ShipCommands>;
   registry: ThrusterRegistry;
-  /** bare: render ONLY the gas plume, no 3D hardware (plate/hole/bell) — for hulls
+  /** plumeOnly: render ONLY the gas plume, no 3D hardware (plate/hole/bell) — for hulls
       (e.g. GLB models) that already have their own orifices. The plume is then born
       right at the hull surface (local y 0) instead of at the bell exit (y 0.08). */
-  bare?: boolean;
+  plumeOnly?: boolean;
 }) {
   const plumeRef = useRef<THREE.Mesh>(null);
   const forced = useRef<number | null>(null);
@@ -166,7 +166,7 @@ export function Thruster({
     // THE GAS IS BORN AT THE BELL EXIT: base glued there (local y 0.08),
     // the tip is what grows — never inside the hull. Bare mode: the hull itself
     // is the orifice, the plume starts at the surface (local y 0).
-    m.position.y = (bare ? 0 : 0.08) + len / 2;
+    m.position.y = (plumeOnly ? 0 : 0.08) + len / 2;
     // Opacity proportional to f, with a floor (0.3) so that tiny plumes are not
     // swallowed by the dark space background. Full plumes (f ≥ ~0.67) are unchanged.
     (m.material as THREE.MeshBasicMaterial).opacity = Math.min(0.9, Math.max(0.3, f * 0.95));
@@ -174,8 +174,8 @@ export function Thruster({
 
   return (
     <group position={nozzle.pos} quaternion={quat}>
-      {/* 3D hardware (skipped in bare mode — the hull already has its orifice) */}
-      {!bare && (
+      {/* 3D hardware (skipped in plumeOnly mode — the hull already has its orifice) */}
+      {!plumeOnly && (
         <>
           {/* flush dark octagonal plate: a panel, nothing sticks out */}
           <mesh position={[0, 0.006, 0]}>
@@ -194,7 +194,7 @@ export function Thruster({
           </mesh>
         </>
       )}
-      {/* plume: length and opacity proportional to the thrust, born at the bell exit (or at the hull in bare mode) */}
+      {/* plume: length and opacity proportional to the thrust, born at the bell exit (or at the hull in plumeOnly mode) */}
       <mesh ref={plumeRef} position={[0, 0.08, 0]} visible={false}>
         <coneGeometry args={[0.05, 1, 8]} />
         <meshBasicMaterial color="#8fd6ff" transparent opacity={0.8} blending={THREE.AdditiveBlending} depthWrite={false} />
