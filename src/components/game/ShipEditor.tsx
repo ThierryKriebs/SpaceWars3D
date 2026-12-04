@@ -8,7 +8,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
-import { makeShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
+import { makeShipCommands, type RcsNozzle, type Vec3 } from "./models/ships/shared/ThrusterKit";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -52,9 +52,21 @@ const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
   right: [1, 0, 0],
 };
 
-// A placed nozzle in the editor: pos = hull point (lever arm), exhaust = gas ejection
-// direction, both in the ship local frame.
-type PlacedNozzle = { pos: Vec3; exhaust: Vec3 };
+// A placed nozzle in the editor IS a full RcsNozzle: pos = hull point, exhaust = gas
+// ejection direction (both in the ship frame). The plume pushes along the VIEW AXIS:
+// the gas blows toward the camera side, so the ship is pushed the opposite way —
+// top view = the plume pushes the ship down (-Y), left view = pushes it right (+X), etc.
+const VIEW_FIRES: Record<EditorView, RcsNozzle["fires"]> = {
+  top: { lift: -1 },
+  bottom: { lift: 1 },
+  bow: { trans: -1 },
+  stern: { trans: 1 },
+  left: { strafe: 1 },
+  right: { strafe: -1 },
+};
+
+// The six dof axes a nozzle set must cover (validation: at least 2 nozzles per axis).
+const DOF_AXES = ["trans", "strafe", "lift", "pitch", "yaw", "roll"] as const;
 
 // Move the Canvas camera to the active view and point it at the origin.
 function CameraRig({ view }: { view: EditorView }) {
@@ -79,8 +91,8 @@ export default function ShipEditor() {
   const shipLocalFrameRef = useRef<Group>(null); // group in three is an invisible 3D container it has its own position/rotation/scale
                                                  // applied to all its children (=> ship model)
   
-  // Every hull click appends one placed nozzle (pos + exhaust, ship local frame).
-  const [nozzlePoints, setNozzlePoints] = useState<PlacedNozzle[]>([]);
+  // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
+  const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
   // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
@@ -93,7 +105,8 @@ export default function ShipEditor() {
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
-      setNozzlePoints((prevPoints) => [...prevPoints, { pos, exhaust }]);
+      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: VIEW_FIRES[view] };
+      setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
         "pos=" + pos.map((coord) => coord.toFixed(3)),
@@ -162,11 +175,22 @@ export default function ShipEditor() {
           <span className="text-zinc-500">aucune tuyère posée — clique sur la coque</span>
         ) : (
           <ul>
-            {nozzlePoints.map(({ pos: [x, y, z], exhaust: [ex, ey, ez] }, pointIndex) => (
+            {nozzlePoints.map((nozzle, pointIndex) => (
               <li key={pointIndex}>
-                pos [{x.toFixed(3)}, {y.toFixed(3)}, {z.toFixed(3)}] — exhaust [{ex.toFixed(3)}, {ey.toFixed(3)}, {ez.toFixed(3)}]
+                {nozzle.id} pos [{nozzle.pos.map((coord) => coord.toFixed(3)).join(", ")}] — exhaust [
+                {nozzle.exhaust.map((coord) => coord.toFixed(3)).join(", ")}] — fires{" "}
+                {Object.entries(nozzle.fires)
+                  .map(([axis, sign]) => `${axis}:${sign}`)
+                  .join(" ")}
               </li>
             ))}
+            {/* 6-axis coverage check: at least 2 nozzles per axis */}
+            <li className="mt-2 text-zinc-400">
+              {DOF_AXES.map((axis) => {
+                const count = nozzlePoints.filter((n) => n.fires[axis] !== undefined).length;
+                return `${axis} ${count}/2${count >= 2 ? " OK" : " missing"}`;
+              }).join(" | ")}
+            </li>
           </ul>
         )}
       </div>
