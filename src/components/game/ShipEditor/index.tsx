@@ -8,12 +8,13 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Group } from "three";
-import { modelRegistry } from "./Entities";
-import { makeShipCommands, type NozzleFrame, type RcsNozzle, type ShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
-import { RCS_NOZZLES as interceptorNozzles, NOZZLE_FRAME as interceptorFrame } from "./models/ships/Interceptor";
-import { RCS_NOZZLES as luminaNozzles, NOZZLE_FRAME as luminaFrame } from "./models/ships/Lumina";
-import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME as shiftDartFrame } from "./models/ships/ShiftDart";
-import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } from "./models/ships/ShiftSimple";
+import { modelRegistry } from "../Entities";
+import { makeShipCommands, type NozzleFrame, type RcsNozzle, type ShipCommands, type Vec3 } from "../models/ships/shared/ThrusterKit";
+import { RCS_NOZZLES as interceptorNozzles, NOZZLE_FRAME as interceptorFrame } from "../models/ships/Interceptor";
+import { RCS_NOZZLES as luminaNozzles, NOZZLE_FRAME as luminaFrame } from "../models/ships/Lumina";
+import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME as shiftDartFrame } from "../models/ships/ShiftDart";
+import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } from "../models/ships/ShiftSimple";
+import NozzlePanel, { DOF_AXES } from "./NozzlePanel";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -124,20 +125,8 @@ function determineFiresTranslationAndRotation(nozzlePosition: Vec3, exhaustDirec
   return fires;
 }
 
-// The six dof axes a nozzle set must cover (validation: at least 2 nozzles per axis).
-const DOF_AXES = ["trans", "strafe", "lift", "pitch", "yaw", "roll"] as const;
-
-// Display labels only — the contract keys above stay "trans"/"yaw"/... everywhere
-// (ShipCommands fields, fires keys, ship tables). The letter is the axis each command
-// acts on: transZ = translation along Z, pitchX = rotation around X, etc.
-const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
-  trans: "transZ",
-  strafe: "strafeX",
-  lift: "liftY",
-  pitch: "pitchX",
-  yaw: "yawY",
-  roll: "rollZ",
-};
+// The six dof axes and their display labels now live in NozzlePanel.tsx (shared by the
+// panel and by the coverage check below) — imported at the top of this file.
 
 // Billboard (display board) marker: every frame, orient the group so its local +Z faces the camera,
 // compensating the parent (nozzle-frame) transform. The rectangle outline then always
@@ -197,9 +186,13 @@ export default function ShipEditor() {
   // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
   const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
+  // $$ la tuyère sélectionnée passe en bleu et double contour dans la vue 3D (état selectedNozzleIndex ici)
+  const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
+
   // Load the ship's existing nozzles as soon as the ship is displayed (not on the select click).
   useEffect(() => {
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
+    setSelectedNozzleIndex(null); // new ship: no selection
   }, [shipId]);
   
   // 6-axis coverage: saving stays disabled until every dof axis has at least 2 nozzles.
@@ -333,14 +326,24 @@ export default function ShipEditor() {
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
-              {nozzlePoints.map((nozzle, pointIndex) => (
-                <CameraFacing key={pointIndex} position={nozzle.pos}>
-                  <lineSegments>
-                    <edgesGeometry args={[new THREE.PlaneGeometry(0.18, 0.18)]} />
-                    <lineBasicMaterial color="#ff3333" />
-                  </lineSegments>
-                </CameraFacing>
-              ))}
+              {nozzlePoints.map((nozzle, pointIndex) => {
+                const selected = pointIndex === selectedNozzleIndex;
+                return (
+                  <CameraFacing key={pointIndex} position={nozzle.pos}>
+                    {/* $$ Marqueur sélectionné : double rectangle (deux tailles) en bleu, les autres restent rouges fins */}
+                    <lineSegments key={selected ? "outer" : "single"}>
+                      <edgesGeometry args={[new THREE.PlaneGeometry(selected ? 0.26 : 0.18, selected ? 0.26 : 0.18)]} />
+                      <lineBasicMaterial color={selected ? "#3399ff" : "#ff3333"} />
+                    </lineSegments>
+                    {selected && (
+                      <lineSegments key="inner">
+                        <edgesGeometry args={[new THREE.PlaneGeometry(0.18, 0.18)]} />
+                        <lineBasicMaterial color="#3399ff" />
+                      </lineSegments>
+                    )}
+                  </CameraFacing>
+                );
+              })}
             </group>
           </group>
         </Suspense>
@@ -382,28 +385,8 @@ export default function ShipEditor() {
           ))}
         </select>
       </div>
-      {/* bottom-left panel: placed nozzles (pos + exhaust in the ship frame), to read and copy */}
-      <div className="absolute bottom-0 left-0 max-h-64 overflow-y-auto p-4 font-mono text-xs text-zinc-300">
-        {nozzlePoints.length === 0 ? (
-          <span className="text-zinc-500">aucune tuyère posée — clique sur la coque</span>
-        ) : (
-          <ul>
-            {nozzlePoints.map((nozzle, pointIndex) => (
-              <li key={pointIndex}>
-                {nozzle.id} pos [{nozzle.pos.map((coord) => coord.toFixed(3)).join(", ")}] — exhaust [
-                {nozzle.exhaust.map((coord) => coord.toFixed(3)).join(", ")}] — fires{" "}
-                {Object.entries(nozzle.fires)
-                  .map(([axis, sign]) => `${axis}:${sign}`)
-                  .join(" ")}
-              </li>
-            ))}
-            {/* 6-axis coverage check: at least 2 nozzles per axis */}
-            <li className="mt-2 text-zinc-400">
-              {DOF_AXES.map((axis, axisIndex) => `${DOF_AXIS_LABELS[axis]} ${axisCounts[axisIndex]}/2${axisCounts[axisIndex] >= 2 ? " OK" : " missing"}`).join(" | ")}
-            </li>
-          </ul>
-        )}
-      </div>
+      {/* bottom-left panel: delegated to the child component NozzlePanel (own file in this folder) */}
+      <NozzlePanel nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} onSelect={setSelectedNozzleIndex} />
      
       {/* button for test keyboard */}
       <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
