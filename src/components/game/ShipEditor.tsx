@@ -52,21 +52,61 @@ const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
   right: [1, 0, 0],
 };
 
-// A placed nozzle in the editor IS a full RcsNozzle: pos = hull point, exhaust = gas
-// ejection direction (both in the ship frame). The plume pushes along the VIEW AXIS:
-// the gas blows toward the camera side, so the ship is pushed the opposite way —
-// top view = the plume pushes the ship down (-Y), left view = pushes it right (+X), etc.
-const VIEW_FIRES: Record<EditorView, RcsNozzle["fires"]> = {
-  top: { lift: -1 },
-  bottom: { lift: 1 },
-  bow: { trans: -1 },
-  stern: { trans: 1 },
-  left: { strafe: 1 },
-  right: { strafe: -1 },
-};
+// Default fires of a placed nozzle, from plain geometry rules (ship frame).
+// The gas blows along `exhaustDirection`, so the ship is pushed along F = -exhaustDirection.
+// A nozzle serves a TRANSLATION (the axis of F) and possibly a ROTATION.
+// A force applied off-center rotates the ship around the axis perpendicular to both the
+// force direction and the lever arm. Sign = push direction x lever position.
+function determineFiresTranslationAndRotation(nozzlePosition: Vec3, exhaustDirection: Vec3): RcsNozzle["fires"] {
+  const [positionX, positionY, positionZ] = nozzlePosition;
+  const [exhaustX, exhaustY, exhaustZ] = exhaustDirection;
+  
+  // Force on the ship = opposite of the gas ejection.
+  const forceX = -exhaustX;
+  const forceY = -exhaustY;
+  const forceZ = -exhaustZ;
+  
+  // Sign of a value: +1 or -1 once above float noise, undefined below — never 0,
+  // a component that small counts as zero and fires nothing on that axis.
+  const axisSign = (value: number): 1 | -1 | undefined => (Math.abs(value) > 1e-6 ? (value > 0 ? 1 : -1) : undefined);
+  
+  const fires: RcsNozzle["fires"] = {};
+  
+  // Translation: the axis the ship is pushed along (forward = -Z, right = +X, up = +Y).
+  const trans = axisSign(-forceZ); // pushed toward -Z = forward = trans +1
+  if (trans !== undefined) fires.trans = trans;
+  const strafe = axisSign(forceX); // pushed toward +X = right = strafe +1
+  if (strafe !== undefined) fires.strafe = strafe;
+  const lift = axisSign(forceY); // pushed toward +Y = up = lift +1
+  if (lift !== undefined) fires.lift = lift;
+  
+  
+  // Rotation: one line per rotation axis. Chaque rotation peut naître de deux couples
+  // force x levier différents : le lacet (yaw) vient d'une force en X posée avant/arrière
+  // (levier Z) ou d'une force en Z posée sur le côté (levier X) — idem pour pitch et roll.
+  const pitch = axisSign(positionY * forceZ - positionZ * forceY); // torque around X
+  if (pitch !== undefined) fires.pitch = pitch;
+  const yaw = axisSign(positionZ * forceX - positionX * forceZ); // torque around Y
+  if (yaw !== undefined) fires.yaw = yaw;
+  const roll = axisSign(positionX * forceY - positionY * forceX); // torque around Z
+  if (roll !== undefined) fires.roll = roll;
+  return fires;
+}
 
 // The six dof axes a nozzle set must cover (validation: at least 2 nozzles per axis).
 const DOF_AXES = ["trans", "strafe", "lift", "pitch", "yaw", "roll"] as const;
+
+// Display labels only — the contract keys above stay "trans"/"yaw"/... everywhere
+// (ShipCommands fields, fires keys, ship tables). The letter is the axis each command
+// acts on: transZ = translation along Z, pitchX = rotation around X, etc.
+const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
+  trans: "transZ",
+  strafe: "strafeX",
+  lift: "liftY",
+  pitch: "pitchX",
+  yaw: "yawY",
+  roll: "rollZ",
+};
 
 // Move the Canvas camera to the active view and point it at the origin.
 function CameraRig({ view }: { view: EditorView }) {
@@ -94,7 +134,25 @@ export default function ShipEditor() {
   // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
   const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
-  // Click on the hull: r3f raycasts the click, e.point is the exact 3D intersection.
+  // 6-axis coverage: saving stays disabled until every dof axis has at least 2 nozzles.
+  const axisCounts = DOF_AXES.map((axis) => nozzlePoints.filter((n) => n.fires[axis] !== undefined).length);
+  const canSave = nozzlePoints.length > 0 && axisCounts.every((count) => count >= 2);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // POST the placed nozzles to the dev-only route, which rewrites RCS_NOZZLES in the ship file.
+  const handleSave = async () => {
+    if (!canSave) return;
+    if (!window.confirm(`Enregistrer ${nozzlePoints.length} tuyères dans ${shipId} ?`)) return;
+    const response = await fetch("/api/ship-editor/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ shipId, nozzles: nozzlePoints }),
+    });
+    const result = await response.json();
+    setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
+  };
+
+  // Click on the hull (coque): r3f raycasts the click, e.point is the exact 3D intersection.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
     const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
@@ -105,7 +163,7 @@ export default function ShipEditor() {
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
-      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: VIEW_FIRES[view] };
+      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: determineFiresTranslationAndRotation(pos, exhaust) };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
@@ -186,13 +244,22 @@ export default function ShipEditor() {
             ))}
             {/* 6-axis coverage check: at least 2 nozzles per axis */}
             <li className="mt-2 text-zinc-400">
-              {DOF_AXES.map((axis) => {
-                const count = nozzlePoints.filter((n) => n.fires[axis] !== undefined).length;
-                return `${axis} ${count}/2${count >= 2 ? " OK" : " missing"}`;
-              }).join(" | ")}
+              {DOF_AXES.map((axis, axisIndex) => `${DOF_AXIS_LABELS[axis]} ${axisCounts[axisIndex]}/2${axisCounts[axisIndex] >= 2 ? " OK" : " missing"}`).join(" | ")}
             </li>
           </ul>
         )}
+      </div>
+      {/* bottom-right: save button — disabled until every dof axis has at least 2 nozzles */}
+      <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
+        <button
+          onClick={handleSave}
+          disabled={!canSave}
+          title={canSave ? "écrire la table RCS_NOZZLES dans le fichier du vaisseau" : "il faut au moins 2 tuyères par axe (voir panneau)"}
+          className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          enregistrer
+        </button>
+        {saveStatus && <div className="mt-2 text-xs text-zinc-400">{saveStatus}</div>}
       </div>
     </>
   );
