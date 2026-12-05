@@ -4,16 +4,16 @@
 // a sticky header that stays visible while scrolling, and one column per dof axis with a clear
 // symbol when the nozzle acts on that axis. Pure 2D (no three.js import): it receives the
 // nozzles and the selection through props and reports clicks upward.
-// $$ Composant 2D pur : reçoit nozzles, selectedIndex, onSelect
-// $$ Tableau avec en-tête fixe (sticky) + liste déroulante
-// $$ Chaque ligne : n° + 6 axes, symbole clair (ex. + / -) si fires[axe] existe, sinon rien
-// $$ Clic sur une ligne -> onSelect(index) pour allumer le marqueur 3D en bleu
+// Pure 2D component: receives nozzles, selectedIndex, onSelect
+// Table with a sticky header + scrollable list
+// Each row: number + 6 axes, clear symbol (+ / -) when fires[axis] exists, otherwise nothing
+// Clicking a row calls onSelect(index) to light the 3D marker in blue
 import type { RcsNozzle } from "../models/ships/shared/ThrusterKit";
 
 // The six dof axes (validation: at least 2 nozzles per axis) — shared with index.tsx.
 export const DOF_AXES = ["trans", "strafe", "lift", "pitch", "yaw", "roll"] as const;
 
-// Display labels in French — the contract keys above stay "trans"/"yaw"/... everywhere
+// Display labels are French UI text — the contract keys above stay "trans"/"yaw"/... everywhere
 // (ShipCommands fields, fires keys, ship tables, shown as tooltip on each column).
 export const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
   trans: "profondeur Z",
@@ -34,11 +34,11 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect }: Nozzle
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
   return (
-    // $$ Panneau délégué au composant enfant NozzlePanel (ce fichier) :
-    // $$ - une ligne par tuyère, cliquable, avec son numéro
-    // $$ - l'en-tête de colonnes reste visible même quand on déroule
-    // $$ - 6 colonnes d'axes avec un symbole si la tuyère agit sur l'axe, sinon un point
-    // $$ - la ligne de couverture (2 tuyères mini par axe) reste en bas du panneau
+    // Panel delegated to the child component NozzlePanel (this file):
+    // - one clickable row per nozzle, with its number
+    // - the column header stays visible while scrolling
+    // - 6 axis columns with a symbol when the nozzle acts on that axis, nothing otherwise
+    // - the coverage line (at least 2 nozzles per axis) stays at the bottom of the panel
     <div className="absolute bottom-16 left-0 flex max-h-64 w-[34rem] flex-col rounded border border-zinc-700 bg-zinc-900/90 p-2 font-mono text-[11px] text-zinc-300">
       {nozzles.length === 0 ? (
         <span className="p-2 text-zinc-500">aucune tuyère posée — clique sur la coque</span>

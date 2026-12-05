@@ -188,7 +188,7 @@ export default function ShipEditor() {
   // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
   const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
-  // $$ la tuyère sélectionnée passe en bleu et double contour dans la vue 3D (état selectedNozzleIndex ici)
+  // The selected nozzle turns blue with a double outline in the 3D view (state lives here)
   const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
 
   // Load the ship's existing nozzles as soon as the ship is displayed (not on the select click).
@@ -345,7 +345,7 @@ export default function ShipEditor() {
                 ];
                 return (
                   <CameraFacing key={pointIndex} position={markerPos}>
-                    {/* $$ Marqueur sélectionné : double rectangle (deux tailles) en bleu, les autres restent rouges fins */}
+                    {/* Selected marker: double rectangle (two sizes) in blue, the others stay thin red */}
                     {/* raycast disabled on each lineSegments: markers must never intercept hull clicks */}
                     <lineSegments key={selected ? "outer" : "single"} raycast={() => null}>
                       <edgesGeometry args={[new THREE.PlaneGeometry(selected ? 0.26 : 0.18, selected ? 0.26 : 0.18)]} />
@@ -374,7 +374,11 @@ export default function ShipEditor() {
           ▶
         </button>
         <button
-          onClick={() => setShipLocked(true)}
+          // Selecting the ship also preselects the first nozzle (index 0)
+          onClick={() => {
+            setShipLocked(true);
+            setSelectedNozzleIndex(0);
+          }}
           disabled={shipLocked}
           title={shipLocked ? "vaisseau verrouillé" : "verrouiller ce vaisseau pour poser des tuyères"}
           className={`rounded border px-4 py-2 text-sm hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 ${shipLocked ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
