@@ -278,11 +278,13 @@ export default function ShipEditor() {
     setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
   };
 
-  // Cancel changes: ask first, then unlock the ship selector and drop all nozzles placed this session.
+  // Cancel changes: ask first, then unlock the ship selector and restore the ship's ORIGINAL
+  // nozzle table (only the nozzles placed this session are dropped, not the existing ones).
   const handleCancel = () => {
-    if (!window.confirm(`Annuler les modifications sur ${shipId} ? Les ${nozzlePoints.length} tuyères posées seront supprimées.`)) return;
+    if (!window.confirm(`Annuler les modifications sur ${shipId} ? Les tuyères posées cette session seront supprimées.`)) return;
     setShipLocked(false);
-    setNozzlePoints([]);
+    setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
+    setSelectedNozzleIndex(null);
     setSaveStatus(null);
   };
 
