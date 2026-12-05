@@ -66,9 +66,10 @@ function determineFiresTranslationAndRotation(nozzlePosition: Vec3, exhaustDirec
   const forceY = -exhaustY;
   const forceZ = -exhaustZ;
   
-  // Sign of a value: +1 or -1 once above float noise, undefined below — never 0,
-  // a component that small counts as zero and fires nothing on that axis.
-  const axisSign = (value: number): 1 | -1 | undefined => (Math.abs(value) > 1e-6 ? (value > 0 ? 1 : -1) : undefined);
+  // Sign of a value: +1 or -1 once above the noise threshold, undefined below — never 0.
+  // Threshold 0.01: a real click point carries tiny off-axis components (~0.001) that
+  // must NOT create phantom rotation axes. Translation forces are exactly ±1, unaffected.
+  const axisSign = (value: number): 1 | -1 | undefined => (Math.abs(value) > 0.01 ? (value > 0 ? 1 : -1) : undefined);
   
   const fires: RcsNozzle["fires"] = {};
   
@@ -81,15 +82,19 @@ function determineFiresTranslationAndRotation(nozzlePosition: Vec3, exhaustDirec
   if (lift !== undefined) fires.lift = lift;
   
   
-  // Rotation: one line per rotation axis. Chaque rotation peut naître de deux couples
-  // force x levier différents : le lacet (yaw) vient d'une force en X posée avant/arrière
-  // (levier Z) ou d'une force en Z posée sur le côté (levier X) — idem pour pitch et roll.
-  const pitch = axisSign(positionY * forceZ - positionZ * forceY); // torque around X
-  if (pitch !== undefined) fires.pitch = pitch;
-  const yaw = axisSign(positionZ * forceX - positionX * forceZ); // torque around Y
-  if (yaw !== undefined) fires.yaw = yaw;
-  const roll = axisSign(positionX * forceY - positionY * forceX); // torque around Z
-  if (roll !== undefined) fires.roll = roll;
+  // Rotation ownership (simple rule, no overlap): yaw comes from X-force nozzles,
+  // pitch and roll from Y-force nozzles, Z-force nozzles are pure translation.
+  // Sign = lever arm position x push direction, per axis.
+  if (Math.abs(forceX) > 0.01) {
+    const yaw = axisSign(positionZ * forceX); // lever in Z x force in X -> rotation around Y
+    if (yaw !== undefined) fires.yaw = yaw;
+  } else if (Math.abs(forceY) > 0.01) {
+    const pitch = axisSign(-positionZ * forceY); // lever in Z x force in Y -> rotation around X
+    if (pitch !== undefined) fires.pitch = pitch;
+    const roll = axisSign(positionX * forceY); // lever in X x force in Y -> rotation around Z
+    if (roll !== undefined) fires.roll = roll;
+  }
+  // force along Z: pure translation, no rotation.
   return fires;
 }
 

@@ -5,7 +5,18 @@ import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } fr
 
 // Nozzle table of this ship, placed via /ship-editor and written back by the dev save route
 // (standard: declared under the name RCS_NOZZLES, never exported, always the same name).
-const RCS_NOZZLES: RcsNozzle[] = [];
+const RCS_NOZZLES: RcsNozzle[] = [
+  { id: "nozzle-1", pos: [-0.009, 0.420, 0.897], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1} },
+  { id: "nozzle-2", pos: [-0.045, -0.354, 0.724], exhaust: [0.000, -1.000, 0.000], fires: {"lift":1,"pitch":-1,"roll":-1} },
+  { id: "nozzle-3", pos: [-0.007, 0.041, -2.577], exhaust: [0.000, 0.000, -1.000], fires: {"trans":-1} },
+  { id: "nozzle-3", pos: [-0.008, 0.046, -1.285], exhaust: [0.000, 0.000, -1.000], fires: {"trans":-1} },
+  { id: "nozzle-3", pos: [-0.009, 0.049, -0.545], exhaust: [0.000, 0.000, -1.000], fires: {"trans":-1} },
+  { id: "nozzle-6", pos: [0.436, 0.051, 1.932], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1} },
+  { id: "nozzle-6", pos: [0.454, 0.052, 1.600], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1} },
+  { id: "nozzle-8", pos: [-0.288, 0.014, 0.154], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":1} },
+  { id: "nozzle-9", pos: [0.305, 0.023, 0.307], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":-1} },
+  { id: "nozzle-10", pos: [0.018, 0.259, 0.014], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1,"roll":-1} },
+];
 
 export function Interceptor({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
