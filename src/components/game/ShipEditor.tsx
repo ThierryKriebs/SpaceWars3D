@@ -131,6 +131,7 @@ function CameraRig({ view }: { view: EditorView }) {
 export default function ShipEditor() {
   const commandsRef = useRef(makeShipCommands()); // command envelope read by the thrusters; test mode writes the keys into it
   const [index, setIndex] = useState(0); // which ship is shown
+  const [shipLocked, setShipLocked] = useState(false); // once the button "select this ship" is clicked, the ship can no longer change and nozzles can be placed
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
@@ -225,10 +226,18 @@ export default function ShipEditor() {
     setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
   };
 
+  // Cancel changes: ask first, then unlock the ship selector and drop all nozzles placed this session.
+  const handleCancel = () => {
+    if (!window.confirm(`Annuler les modifications sur ${shipId} ? Les ${nozzlePoints.length} tuyères posées seront supprimées.`)) return;
+    setShipLocked(false);
+    setNozzlePoints([]);
+    setSaveStatus(null);
+  };
+
   // Click on the hull (coque): r3f raycasts the click, e.point is the exact 3D intersection.
   // In game view only simulation is allowed: clicks are ignored.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
-    if (view === "game") return;
+    if (!shipLocked || view === "game") return; // nozzles only after the ship is selected; game view = simulate only
     const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
     // Convert the world point to the ship's local frame (the group we move/rotate)
@@ -275,12 +284,20 @@ export default function ShipEditor() {
       </Canvas>
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
-        <button onClick={prev} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800" aria-label="Vaisseau précédent">
+        <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">
           ◀
         </button>
         <span className="w-40 text-center text-xl font-bold tracking-widest">{shipId}</span>
-        <button onClick={next} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800" aria-label="Vaisseau suivant">
+        <button onClick={next} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau suivant">
           ▶
+        </button>
+        <button
+          onClick={() => setShipLocked(true)}
+          disabled={shipLocked}
+          title={shipLocked ? "vaisseau verrouillé" : "verrouiller ce vaisseau pour poser des tuyères"}
+          className={`rounded border px-4 py-2 text-sm hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 ${shipLocked ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
+        >
+          {shipLocked ? "vaisseau sélectionné" : "sélectionner ce vaisseau"}
         </button>
       </div>
       {/* view selector (top-right): dropdown of the six ship-side views — the active view
@@ -338,6 +355,15 @@ export default function ShipEditor() {
           {testMode ? "test clavier : ON" : "test clavier : OFF"}
         </button>
       
+        {/* cancel button next to save: unlock the ship selector and delete all placed nozzles (after confirm) */}
+        <button
+          onClick={handleCancel}
+          title="annuler : déverrouiller le vaisseau et supprimer les tuyères posées"
+          className="mr-2 rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800"
+        >
+          annuler
+        </button>
+
         {/* bottom-right: test-mode toggle + save button — save is disabled until every dof axis has at least 2 nozzles */}
         <button
           onClick={handleSave}
