@@ -430,6 +430,7 @@ export default function ShipEditor() {
       <NozzlePanel
         nozzles={nozzlePoints}
         selectedIndex={selectedNozzleIndex}
+        shipLocked={shipLocked}
         onSelect={setSelectedNozzleIndex}
         onDelete={handleDeleteOneNozzle}
         actions={{

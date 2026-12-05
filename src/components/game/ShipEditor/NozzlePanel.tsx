@@ -28,6 +28,7 @@ export const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
 type NozzlePanelProps = {
   nozzles: RcsNozzle[];
   selectedIndex: number | null;
+  shipLocked: boolean; // delete buttons are disabled until the ship is selected (locked)
   onSelect: (index: number) => void;
   // Delete button on the right of each row calls onDelete(index), prop passed by the parent.
   // The parent fixes the selection when the deleted index was before or equal to the selection.
@@ -43,7 +44,7 @@ type NozzlePanelProps = {
   };
 };
 
-export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete, actions }: NozzlePanelProps) {
+export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSelect, onDelete, actions }: NozzlePanelProps) {
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
   return (
@@ -107,8 +108,9 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
                   </button>
                   <button
                     onClick={() => onDelete(index)}
-                    title={`supprimer (non définitivement) ${nozzle.id}`}
-                    className="ml-1 w-7 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900"
+                    disabled={!shipLocked}
+                    title={shipLocked ? `supprimer (non définitivement) ${nozzle.id}` : "sélectionne d'abord le vaisseau"}
+                    className="ml-1 w-7 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     X
                   </button>
