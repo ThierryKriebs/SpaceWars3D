@@ -17,9 +17,9 @@ const SHIP_IDS = Object.keys(modelRegistry);
 // up = +Y, left = -X, right = +X — see Interceptor/ShiftDart "nose pointing forward (-z)"):
 // the camera sits on that side of the ship and looks at the origin.
 // The active view will also pick the exhaust axis for future clicks (next step).
-type EditorView = "top" | "bottom" | "bow" | "stern" | "left" | "right";
+type EditorView = "top" | "bottom" | "bow" | "stern" | "left" | "right" | "game";
 
-const VIEWS: EditorView[] = ["top", "bottom", "bow", "stern", "left", "right"];
+const VIEWS: EditorView[] = ["top", "bottom", "bow", "stern", "left", "right", "game"];
 
 const VIEW_LABELS: Record<EditorView, string> = {
   top: "dessus",
@@ -28,6 +28,7 @@ const VIEW_LABELS: Record<EditorView, string> = {
   stern: "poupe",
   left: "gauche",
   right: "droite",
+  game: "jeu (simulation)",
 };
 
 // Camera position per view. The tiny 0.01 offset on the other axes avoids the
@@ -39,6 +40,7 @@ const VIEW_CAMERA_POSITIONS: Record<EditorView, [number, number, number]> = {
   stern: [0, 0.01, 10],
   left: [-10, 0.01, 0],
   right: [10, 0.01, 0],
+  game: [0, 3, 8], // chase view behind the ship, like in /play (ship does not move in the editor)
 };
 
 // Exhaust direction per view, in the SHIP frame: the gas blows from the camera side
@@ -50,6 +52,7 @@ const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
   stern: [0, 0, 1],
   left: [-1, 0, 0],
   right: [1, 0, 0],
+  game: [0, 0, 1], // unused: hull clicks are disabled in game view
 };
 
 // Default fires of a placed nozzle, from plain geometry rules (ship frame).
@@ -118,7 +121,9 @@ function CameraRig({ view }: { view: EditorView }) {
   const { camera } = useThree();
   useEffect(() => {
     camera.position.set(...VIEW_CAMERA_POSITIONS[view]);
-    camera.lookAt(0, 0, 0);
+    // Game view looks forward (like the in-game chase cam); editor views look at the origin.
+    if (view === "game") camera.lookAt(0, 0, -10);
+    else camera.lookAt(0, 0, 0);
   }, [camera, view]);
   return null;
 }
@@ -221,7 +226,9 @@ export default function ShipEditor() {
   };
 
   // Click on the hull (coque): r3f raycasts the click, e.point is the exact 3D intersection.
+  // In game view only simulation is allowed: clicks are ignored.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
+    if (view === "game") return;
     const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
     // Convert the world point to the ship's local frame (the group we move/rotate)
@@ -289,7 +296,7 @@ export default function ShipEditor() {
           className="rounded border border-zinc-700 bg-zinc-900 px-3 py-1 hover:bg-zinc-800"
         >
           {VIEWS.map((viewName) => (
-            <option key={viewName} value={viewName}>
+            <option key={viewName} value={viewName} disabled={viewName === "game" && !testMode}>
               {VIEW_LABELS[viewName]}
             </option>
           ))}
@@ -321,7 +328,10 @@ export default function ShipEditor() {
       {/* button for test keyboard */}
       <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
         <button
-          onClick={() => setTestMode((on) => !on)}
+          onClick={() => {
+            if (testMode && view === "game") setView("top"); // leaving test mode while in game view: back to top view
+            setTestMode((on) => !on);
+          }}
           title="activer/désactiver les touches clavier pour allumer les tuyères en direct"
           className={`mr-2 rounded border px-4 py-2 hover:bg-zinc-800 ${testMode ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
         >
