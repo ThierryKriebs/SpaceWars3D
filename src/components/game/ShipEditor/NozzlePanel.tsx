@@ -31,9 +31,18 @@ type NozzlePanelProps = {
   // Delete button on the right of each row calls onDelete(index), prop passed by the parent.
   // The parent fixes the selection when the deleted index was before or equal to the selection.
   onDelete: (index: number) => void;
+  // Action buttons rendered below the bordered box: test keyboard on the left, gap, then cancel + save.
+  actions: {
+    testMode: boolean;
+    onToggleTestMode: () => void;
+    onCancel: () => void;
+    onSave: () => void;
+    canSave: boolean;
+    saveStatus: string | null;
+  };
 };
 
-export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete }: NozzlePanelProps) {
+export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete, actions }: NozzlePanelProps) {
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
   return (
@@ -42,7 +51,8 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
     // - the column header stays visible while scrolling
     // - 6 axis columns with a symbol when the nozzle acts on that axis, nothing otherwise
     // - the coverage line (at least 2 nozzles per axis) stays at the bottom of the panel
-    <div className="absolute bottom-16 left-0 flex max-h-64 w-[34rem] flex-col rounded border border-zinc-700 bg-zinc-900/90 p-2 font-mono text-[11px] text-zinc-300">
+    <div className="absolute bottom-16 left-0 flex w-[34rem] flex-col">
+      <div className="flex max-h-64 flex-col rounded border border-zinc-700 bg-zinc-900/90 p-2 font-mono text-[11px] text-zinc-300">
       {nozzles.length === 0 ? (
         <span className="p-2 text-zinc-500">aucune tuyère posée — clique sur la coque</span>
       ) : (
@@ -88,7 +98,7 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
                   </button>
                   <button
                     onClick={() => onDelete(index)}
-                    title={`supprimer ${nozzle.id}`}
+                    title={`supprimer (non définitivement) ${nozzle.id}`}
                     className="ml-1 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900"
                   >
                     X
@@ -103,6 +113,39 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
           </div>
         </>
       )}
+      </div>
+      {/* action buttons below the bordered box (outside it, so the table keeps its max height) */}
+      <div className="mt-2 flex items-center text-sm text-zinc-100">
+        <button
+          onClick={actions.onToggleTestMode}
+          title="activer/désactiver les touches clavier pour allumer les tuyères en direct"
+          className={`rounded border px-4 py-2 hover:bg-zinc-800 ${actions.testMode ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
+        >
+          {actions.testMode ? "test clavier : ON" : "test clavier : OFF"}
+        </button>
+
+        {/* gap between test keyboard and cancel/save */}
+        <div className="ml-8 flex items-center gap-2">
+          <button
+            onClick={actions.onCancel}
+            title="annuler : déverrouiller le vaisseau et supprimer les tuyères posées"
+            className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800"
+          >
+            annuler
+          </button>
+
+          <button
+            onClick={actions.onSave}
+            disabled={!actions.canSave}
+            title={actions.canSave ? "écrire la table RCS_NOZZLES dans le fichier du vaisseau" : "il faut au moins 2 tuyères par axe (voir panneau)"}
+            className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            enregistrer
+          </button>
+
+          {actions.saveStatus && <span className="text-xs text-zinc-400">{actions.saveStatus}</span>}
+        </div>
+      </div>
     </div>
   );
 }

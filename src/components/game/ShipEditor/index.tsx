@@ -215,6 +215,11 @@ export default function ShipEditor() {
   // Test mode: while on, the keyboard writes directly into the command envelope (commandsRef),
   // so the placed nozzles light up live. Keys are hardcoded for now (remapping later).
   const [testMode, setTestMode] = useState(false);
+  // Toggle button (rendered inside NozzlePanel, under the table).
+  const handleToggleTestMode = () => {
+    if (testMode && view === "game") setView("top"); // leaving test mode while in game view: back to top view
+    setTestMode((on) => !on);
+  };
   useEffect(() => {
     if (!testMode) return;
     
@@ -416,41 +421,20 @@ export default function ShipEditor() {
         </select>
       </div>
       {/* bottom-left panel: delegated to the child component NozzlePanel (own file in this folder) */}
-      <NozzlePanel nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} onSelect={setSelectedNozzleIndex} onDelete={handleDeleteOneNozzle} />
-     
-      {/* button for test keyboard */}
-      <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
-        <button
-          onClick={() => {
-            if (testMode && view === "game") setView("top"); // leaving test mode while in game view: back to top view
-            setTestMode((on) => !on);
-          }}
-          title="activer/désactiver les touches clavier pour allumer les tuyères en direct"
-          className={`mr-2 rounded border px-4 py-2 hover:bg-zinc-800 ${testMode ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
-        >
-          {testMode ? "test clavier : ON" : "test clavier : OFF"}
-        </button>
-      
-        {/* cancel button next to save: unlock the ship selector and delete all placed nozzles (after confirm) */}
-        <button
-          onClick={handleCancel}
-          title="annuler : déverrouiller le vaisseau et supprimer les tuyères posées"
-          className="mr-2 rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800"
-        >
-          annuler
-        </button>
-
-        {/* bottom-right: test-mode toggle + save button — save is disabled until every dof axis has at least 2 nozzles */}
-        <button
-          onClick={handleSave}
-          disabled={!canSave}
-          title={canSave ? "écrire la table RCS_NOZZLES dans le fichier du vaisseau" : "il faut au moins 2 tuyères par axe (voir panneau)"}
-          className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          enregistrer
-        </button>
-        {saveStatus && <div className="mt-2 text-xs text-zinc-400">{saveStatus}</div>}
-      </div>
+      <NozzlePanel
+        nozzles={nozzlePoints}
+        selectedIndex={selectedNozzleIndex}
+        onSelect={setSelectedNozzleIndex}
+        onDelete={handleDeleteOneNozzle}
+        actions={{
+          testMode,
+          onToggleTestMode: handleToggleTestMode,
+          onCancel: handleCancel,
+          onSave: handleSave,
+          canSave,
+          saveStatus,
+        }}
+      />
     </>
   );
 }
