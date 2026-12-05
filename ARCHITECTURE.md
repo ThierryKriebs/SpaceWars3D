@@ -55,7 +55,7 @@ flowchart TD
         earth["&lt;Earth /&gt; (Earth.tsx)"]
     end
     gl -.->|"techniquement : son useFrame appelle Loop.tick()"| loop
-    loop -->|"attachKeyboard() : une fois"| kb["keyboard.ts (controls/)"]
+    loop -->|"au chargement du module : une fois"| kb["keyboard.ts (controls/)"]
     kb -->|"à chaque touche : écrit state.input"| state[("state.ts")]
     loop -->|"à chaque rendu"| ps["PlayerShip.ts · updatePlayer()"]
     loop -->|"à chaque rendu"| nt["newton.ts · updateShips(STEP)"]
@@ -98,9 +98,11 @@ Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavie
 **À lire, dans l’ordre des flèches :**
 
 1. **`page.tsx`** branche la scène (`ssr:false`) et n’existe plus. Une seule URL : `/play`.
-2. **`Scene.tsx`** n’a AUCUNE méthode — deux gestes, deux flèches : à gauche il **pose le cadre** — `<Canvas />` et ses blocs ; à droite il **branche UNE FOIS** le cœur — `Loop.tick()` (techniquement : le `useFrame()` de `<GameLoop />` enregistre l’appel, et le premier `tick()` prépare le monde — `attachKeyboard()`, `spawnPlayer()`).
+2. **`Scene.tsx`** n’a AUCUNE méthode. Il réalise deux actions représentées sur le schéma par deux flèches :
+   - lors de l’import de `loop.ts`, l’initialisation — `attachKeyboard()`, `spawnPlayer()` — est réalisée ;
+   - il pose également une fois le cadre (le `<Canvas />` de three.js) et les blocs contenus à l’intérieur (l’espace avec ses étoiles, le soleil, la Terre… ainsi que son composant interne `<GameLoop />`). `<GameLoop />` possède un `useFrame`, afin de réagir à chaque nouvelle frame : à chaque frame, un appel à `Loop.tick()` est réalisé. `Loop.tick` est considéré comme étant « le cœur du jeu ».
 3. **`loop.ts`**, à CHAQUE rendu : l’accumulateur découpe le temps en **pas fixes** (`STEP = 1/60`), et à chaque pas il appelle deux composants : **`PlayerShip.ts`** → `updatePlayer()` (l’acteur décide — intentions dans la photo) puis **`newton.ts`** → `updateShips(STEP)` (le SEUL écrivain de position). **`collisions.ts`** et **`events.ts`** s’inséreront entre les deux le jour venu.
-4. **`keyboard.ts`** (dans `controls/`) : branché **UNE fois** par le premier `tick()` — `attachKeyboard()`. Puis il ne vit que par ses événements : **à chaque touche** enfoncée/relâchée, il écrit directement `state.input` (`thrust`, `brake`, `yawLeft`… — des intentions 0-1, jamais des mouvements : le jeu ne voit jamais les touches).
+4. **`keyboard.ts`** (dans `controls/`) : branché **UNE fois** au chargement du module de `loop.ts` — `attachKeyboard()`. Puis il ne vit que par ses événements : **à chaque touche** enfoncée/relâchée, il écrit directement `state.input` (`thrust`, `brake`, `yawLeft`… — des intentions 0-1, jamais des mouvements : le jeu ne voit jamais les touches).
 
 5. **Les blocs du `<Canvas />`** : `<GameLoop />`, `<CameraRig.tsx />` et `<Entities.tsx />` (les miroirs), et le décor empilé `<Space />` (qui monte `<Stars />`), `<Sun />`, `<Earth />` — chacun avec ses propres `useFrame` de rendu : `<Stars />` recale les étoiles sur la caméra, `<Sun />` recale le soleil et fait pulser ses rayons, `<Earth />` tourne la planète et dérive les nuages. Ce ne sont PAS des miroirs : aucun n’écrit dans `state.ts`, ils ne font que déplacer leurs propres objets 3D.
 6. **Qui écrit dans `state.ts` ? Le cœur et le clavier, personne d’autre** : `updatePlayer()`, `updateShips()` à chaque pas fixe, et `keyboard.ts` à chaque touche. Aucun bloc du `<Canvas />` n’y touche jamais.
