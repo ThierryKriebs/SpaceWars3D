@@ -8,7 +8,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
-import { makeShipCommands, type RcsNozzle, type Vec3 } from "./models/ships/shared/ThrusterKit";
+import { makeShipCommands, type RcsNozzle, type ShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -124,7 +124,7 @@ function CameraRig({ view }: { view: EditorView }) {
 }
 
 export default function ShipEditor() {
-  const ctlRef = useRef(makeShipCommands()); // models receive the command envelope; unused here
+  const commandsRef = useRef(makeShipCommands()); // command envelope read by the thrusters; test mode writes the keys into it
   const [index, setIndex] = useState(0); // which ship is shown
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
   const shipId = SHIP_IDS[index];
@@ -143,6 +143,69 @@ export default function ShipEditor() {
   const axisCounts = DOF_AXES.map((axis) => nozzlePoints.filter((n) => n.fires[axis] !== undefined).length);
   const canSave = nozzlePoints.length > 0 && axisCounts.every((count) => count >= 2);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  // Test mode: while on, the keyboard writes directly into the command envelope (commandsRef),
+  // so the placed nozzles light up live. Keys are hardcoded for now (remapping later).
+  const [testMode, setTestMode] = useState(false);
+  useEffect(() => {
+    if (!testMode) return;
+    
+    // Table of keys to command fields and values. The ±1 value is written into the command envelope
+    // A dictionary with a string as key and an object as value.
+    const TEST_KEYMAP: Record<string, { field: "trans" | "strafe" | "lift" | "pitch" | "yaw" | "roll" | "thrust"; value: number }> = {
+      
+      //Key W (keyboard EN not FR!) command the translation along the Z axis (forward/backward)
+      KeyW: { field: "trans", value: 1 },
+      KeyS: { field: "trans", value: -1 },
+      KeyA: { field: "strafe", value: 1 },
+      KeyD: { field: "strafe", value: -1 },
+      ShiftLeft: { field: "lift", value: 1 },
+      ControlLeft: { field: "lift", value: -1 },
+      Numpad8: { field: "pitch", value: 1 },
+      Numpad5: { field: "pitch", value: -1 },
+      Numpad4: { field: "yaw", value: 1 },
+      Numpad6: { field: "yaw", value: -1 },
+      Numpad7: { field: "roll", value: 1 },
+      Numpad9: { field: "roll", value: -1 },
+      KeyR: { field: "thrust", value: 1 },
+    };
+
+    // Write the value of a key into the command envelope (commandsRef).
+    const setField = (code: string, value: number) => {
+      const mapped = TEST_KEYMAP[code];
+
+      // Update the command envelope: copy the current commands and overwrite the field with the new value.
+      // Writing the ref is enough: each Thruster's useFrame reads ctlRef.current every frame and lights its plume by itself.
+      if (mapped) commandsRef.current = { ...commandsRef.current, [mapped.field]: value };
+    };
+
+    // Keyboard events keydown, set the command value to ±1
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      if (TEST_KEYMAP[event.code]) event.preventDefault();
+      setField(event.code, TEST_KEYMAP[event.code]?.value ?? 0);
+    };
+
+    // Keyboard events keyup, set the command value to 0
+    const onKeyUp = (event: KeyboardEvent) => setField(event.code, 0);
+    
+    // Window blur: reset all commands to 0
+    const onBlur = () => {
+      for (const { field } of Object.values(TEST_KEYMAP)) commandsRef.current = { ...commandsRef.current, [field]: 0 };
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+      onBlur(); // leaving test mode: all commands back to 0
+    };
+  }, [testMode, commandsRef]);
+
 
   // POST the placed nozzles to the dev-only route, which rewrites RCS_NOZZLES in the ship file.
   const handleSave = async () => {
@@ -192,7 +255,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={ctlRef} />
+            <Model ctlRef={commandsRef} />
             {/* red marker sphere at each placed nozzle point (inside the ship-frame group) */}
             {nozzlePoints.map((nozzle, pointIndex) => (
               <mesh key={pointIndex} position={nozzle.pos}>
@@ -254,8 +317,18 @@ export default function ShipEditor() {
           </ul>
         )}
       </div>
-      {/* bottom-right: save button — disabled until every dof axis has at least 2 nozzles */}
+     
+      {/* button for test keyboard */}
       <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
+        <button
+          onClick={() => setTestMode((on) => !on)}
+          title="activer/désactiver les touches clavier pour allumer les tuyères en direct"
+          className={`mr-2 rounded border px-4 py-2 hover:bg-zinc-800 ${testMode ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
+        >
+          {testMode ? "test clavier : ON" : "test clavier : OFF"}
+        </button>
+      
+        {/* bottom-right: test-mode toggle + save button — save is disabled until every dof axis has at least 2 nozzles */}
         <button
           onClick={handleSave}
           disabled={!canSave}
