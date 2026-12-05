@@ -150,7 +150,9 @@ function CameraFacing({ position, children }: { position: Vec3; children: ReactN
     group.quaternion.copy(parentWorldQuat).multiply(camera.quaternion);
   });
   return (
-    <group ref={ref} position={position}>
+    // raycast disabled: markers must never intercept hull clicks (they would add
+    // extra intersections and place several nozzles per click)
+    <group ref={ref} position={position} raycast={() => null}>
       {children}
     </group>
   );
@@ -288,6 +290,9 @@ export default function ShipEditor() {
   // In game view only simulation is allowed: clicks are ignored.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
     if (!shipLocked || view === "game") return; // nozzles only after the ship is selected; game view = simulate only
+    // One physical click raycasts several overlapping meshes, and each one bubbles this
+    // handler: stop propagation so exactly ONE nozzle is placed per click.
+    event.stopPropagation();
     const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
     // Convert the world point to the nozzle frame (the marker group's transform = the model's inner group)
@@ -328,15 +333,24 @@ export default function ShipEditor() {
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
               {nozzlePoints.map((nozzle, pointIndex) => {
                 const selected = pointIndex === selectedNozzleIndex;
+                // Visual marker is lifted slightly outward along the exhaust so the whole
+                // rectangle stays above the hull surface (stored pos is NOT changed).
+                const lift = 0.02;
+                const markerPos: Vec3 = [
+                  nozzle.pos[0] + nozzle.exhaust[0] * lift,
+                  nozzle.pos[1] + nozzle.exhaust[1] * lift,
+                  nozzle.pos[2] + nozzle.exhaust[2] * lift,
+                ];
                 return (
-                  <CameraFacing key={pointIndex} position={nozzle.pos}>
+                  <CameraFacing key={pointIndex} position={markerPos}>
                     {/* $$ Marqueur sélectionné : double rectangle (deux tailles) en bleu, les autres restent rouges fins */}
-                    <lineSegments key={selected ? "outer" : "single"}>
+                    {/* raycast disabled on each lineSegments: markers must never intercept hull clicks */}
+                    <lineSegments key={selected ? "outer" : "single"} raycast={() => null}>
                       <edgesGeometry args={[new THREE.PlaneGeometry(selected ? 0.26 : 0.18, selected ? 0.26 : 0.18)]} />
                       <lineBasicMaterial color={selected ? "#3399ff" : "#ff3333"} />
                     </lineSegments>
                     {selected && (
-                      <lineSegments key="inner">
+                      <lineSegments key="inner" raycast={() => null}>
                         <edgesGeometry args={[new THREE.PlaneGeometry(0.18, 0.18)]} />
                         <lineBasicMaterial color="#3399ff" />
                       </lineSegments>
