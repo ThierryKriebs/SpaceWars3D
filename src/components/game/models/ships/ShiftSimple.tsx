@@ -19,7 +19,7 @@ export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-8", pos: [0.398, 0.005, -0.322], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1,"roll":1} },
 ];
 
-export function ShiftSimple({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
+export function ShiftSimple({ ctlRef, hiddenNozzleIds = [] }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[] }) {
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   return (
     <group>
@@ -35,7 +35,7 @@ export function ShiftSimple({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands>
       </mesh>
       {/* RCS nozzles from the table, driven by the command envelope (ctlRef) */}
       {RCS_NOZZLES.map((n) => (
-        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} />
+        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} hidden={hiddenNozzleIds.includes(n.id)} />
       ))}
     </group>
   );

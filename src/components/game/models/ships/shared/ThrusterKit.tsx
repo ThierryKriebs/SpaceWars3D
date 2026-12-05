@@ -131,6 +131,7 @@ export function Thruster({
   ctlRef,
   registry,
   plumeOnly = false,
+  hidden = false,
 }: {
   nozzle: RcsNozzle;
   ctlRef: React.MutableRefObject<ShipCommands>;
@@ -139,6 +140,8 @@ export function Thruster({
       (e.g. GLB models) that already have their own orifices. The plume is then born
       right at the hull surface (local y 0) instead of at the bell exit (y 0.08). */
   plumeOnly?: boolean;
+  /** hidden: ship-editor only — the whole nozzle (hardware + plume) is invisible. */
+  hidden?: boolean;
 }) {
   const plumeRef = useRef<THREE.Mesh>(null);
   const forced = useRef<number | null>(null);
@@ -183,7 +186,7 @@ export function Thruster({
   });
 
   return (
-    <group position={nozzle.pos} quaternion={quat}>
+    <group position={nozzle.pos} quaternion={quat} visible={!hidden}>
       {/* 3D hardware (skipped in plumeOnly mode — the hull already has its orifice) */}
       {!plumeOnly && (
         <>

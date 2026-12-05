@@ -472,11 +472,14 @@ function MissileBay({ ctlRef }: { ctlRef: React.MutableRefObject<ShipCommands> }
 export function ShiftDart({
   ctlRef,
   onRegistry,
+  hiddenNozzleIds = [],
 }: {
   ctlRef: React.MutableRefObject<ShipCommands>;
   /** Receives the nozzle registry on mount (access by name: tutorial,
       HUD, damage). */
   onRegistry?: (registry: ThrusterRegistry) => void;
+  /** Ship-editor only: ids of temporarily deleted nozzles — their 3D hardware is hidden. */
+  hiddenNozzleIds?: string[];
 }) {
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   useEffect(() => {
@@ -500,7 +503,7 @@ export function ShiftDart({
         <MainEngine ctlRef={ctlRef} />
         {/* THE NOZZLES: rendered by the SHARED KIT, driven by the table */}
         {RCS_NOZZLES.map((n) => (
-          <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} />
+          <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} hidden={hiddenNozzleIds.includes(n.id)} />
         ))}
       </group>
     </group>

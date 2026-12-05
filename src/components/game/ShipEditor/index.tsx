@@ -191,15 +191,20 @@ export default function ShipEditor() {
   // The selected nozzle turns blue with a double outline in the 3D view (state lives here)
   const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
 
+  // Ids of nozzles temporarily deleted this session: their 3D hardware is hidden on the model.
+  const [hiddenNozzleIds, setHiddenNozzleIds] = useState<string[]>([]);
+
   // Load the ship's existing nozzles as soon as the ship is displayed (not on the select click).
   useEffect(() => {
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
     setSelectedNozzleIndex(null); // new ship: no selection
+    setHiddenNozzleIds([]); // new ship: nothing hidden
   }, [shipId]);
   
   // onDelete(index): removes the nozzle from nozzlePoints and fixes selectedNozzleIndex if needed
   // (when the deleted nozzle was the selected one or came before it)
   const handleDeleteOneNozzle = (indexToDelete: number) => {
+    setHiddenNozzleIds((prev) => [...prev, nozzlePoints[indexToDelete].id]); // hide its 3D hardware too
     setNozzlePoints((prev) => prev.filter((_, i) => i !== indexToDelete));
     // After deletion the remaining indices shift: if the deleted nozzle was before the
     // selection, shift it down by one; if it WAS the selection, select the neighbor instead
@@ -300,6 +305,7 @@ export default function ShipEditor() {
     setShipLocked(false);
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
     setSelectedNozzleIndex(null);
+    setHiddenNozzleIds([]);
     setSaveStatus(null);
   };
 
@@ -344,7 +350,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={commandsRef} />
+            <Model ctlRef={commandsRef} hiddenNozzleIds={hiddenNozzleIds} />
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>

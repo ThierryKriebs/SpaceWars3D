@@ -20,7 +20,9 @@ import { PlasmaGlow } from "./effects/PlasmaGlow";
 
 // Every model receives the command envelope (ctlRef) filled from the ship's intent:
 // models animate their hardware from it (RCS gas plumes, engine flame) — pure visuals.
-type ModelProps = { ctlRef: MutableRefObject<ShipCommands> };
+// hiddenNozzleIds: optional (ship-editor only) — ids of nozzles temporarily deleted in the
+// editor; the model hides their 3D hardware. The game never passes it.
+type ModelProps = { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[] };
 
 // modelRegistry: model name (written in the ship's sheet) -> 3D mockup component.
 // The sheet only carries the string ("shift-simple", "shift-dart"); this registry knows what to render.
