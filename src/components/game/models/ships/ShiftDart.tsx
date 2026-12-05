@@ -57,7 +57,11 @@ export { makeShipCommands, ShipEnv, nozzleIntensity };
    ============================================================================ */
 
 // Standard (ship-editor save route): nozzle tables are never exported.
-const RCS_NOZZLES: RcsNozzle[] = [
+// Transform of the inner group that carries the hull AND the nozzles (recentering):
+// nozzle pos values live in THIS frame — the ship editor reads it to place markers/clicks.
+export const NOZZLE_FRAME_OFFSET: [number, number, number] = [0, 0, 0.3];
+
+export const RCS_NOZZLES: RcsNozzle[] = [
   // ---- NOSE (max lever arm on z: pitch + yaw) — drilled
   //      INTO THE 4 FACETS of the hull diamond, tangent plate.
   //      Jets of the same command leave in MIRROR PAIRS →
@@ -482,7 +486,7 @@ export function ShiftDart({
     <group>
       {/* recentering: the shift dart (nose -3.2 -> tail +2.6) rotates around its
           center of mass, not around its tail */}
-      <group position={[0, 0, 0.3]}>
+      <group position={NOZZLE_FRAME_OFFSET}>
         <Fuselage />
         <DorsalSpine />
         <Tank side={1} />

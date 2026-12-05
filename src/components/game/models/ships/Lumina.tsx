@@ -8,8 +8,8 @@ import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } fr
 // toward -Z, so LUMINA_YAW turns -X onto -Z (rotation.y = -PI/2 maps (-1,0) -> (0,-1)).
 // Raw size is ~1.9 x 0.5 x 1.4 units — LUMINA_SCALE brings it to gameplay scale
 // (~4 units, like ShiftSimple).
-const LUMINA_SCALE = 2.2;
-const LUMINA_YAW = -Math.PI / 2;
+export const LUMINA_SCALE = 2.2;
+export const LUMINA_YAW = -Math.PI / 2;
 
 // The Lumina nozzle table — GLB LOCAL units (the wrapper group below applies
 // LUMINA_SCALE/LUMINA_YAW to the thrusters exactly like to the hull). Axes in this space:
@@ -17,7 +17,7 @@ const LUMINA_YAW = -Math.PI / 2;
 // (force on the ship = -exhaust). One line per nozzle, rendered by the shared <Thruster/>.
 // Standard (ship-editor save route): every ship declares its nozzle table under
 // the name RCS_NOZZLES (never exported, always the same name).
-const RCS_NOZZLES: RcsNozzle[] = [
+export const RCS_NOZZLES: RcsNozzle[] = [
   // main engines at the tail (x ~0.9, the two side orifices z +-0.2 — no center one)
   { id: "main-R", pos: [0.9, 0.05, -0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
   { id: "main-L", pos: [0.9, 0.05, 0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
@@ -70,7 +70,7 @@ const RCS_NOZZLES: RcsNozzle[] = [
 // The wrapper group scales the thrusters by LUMINA_SCALE exactly like the hull — so a plume
 // drawn in local units comes out LUMINA_SCALE times bigger than on the other ships.
 // Divide it back: world plume size ends up identical to the ShiftDart's.
-const RCS_NOZZLES_SIZED: RcsNozzle[] = RCS_NOZZLES.map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
+export const RCS_NOZZLES_SIZED: RcsNozzle[] = RCS_NOZZLES.map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
 
 export function Lumina({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
   const { scene } = useGLTF("/models/lumina.glb");

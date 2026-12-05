@@ -5,7 +5,7 @@ import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } fr
 
 // Nozzle table of this ship, placed via /ship-editor and written back by the dev save route
 // (standard: declared under the name RCS_NOZZLES, never exported, always the same name).
-const RCS_NOZZLES: RcsNozzle[] = [
+export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-1", pos: [-0.018, 0.393, -0.640], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":-1,"roll":1} },
   { id: "nozzle-2", pos: [0.000, -0.400, -0.398], exhaust: [0.000, -1.000, 0.000], fires: {"lift":1,"pitch":1} },
   { id: "nozzle-3", pos: [0.015, 0.020, -2.151], exhaust: [0.000, 0.000, -1.000], fires: {"trans":-1,"pitch":1,"yaw":-1} },

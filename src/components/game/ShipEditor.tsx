@@ -6,12 +6,32 @@
 // WebGL never renders on the server: loaded by app/ship-editor/page.tsx with dynamic(..., { ssr: false }).
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import * as THREE from "three";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
 import { makeShipCommands, type RcsNozzle, type ShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
+import { RCS_NOZZLES as interceptorNozzles } from "./models/ships/Interceptor";
+import { RCS_NOZZLES as luminaNozzles, LUMINA_SCALE, LUMINA_YAW } from "./models/ships/Lumina";
+import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME_OFFSET as shiftDartFrameOffset } from "./models/ships/ShiftDart";
+import { RCS_NOZZLES as shiftSimpleNozzles } from "./models/ships/ShiftSimple";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
+
+// Existing nozzle table of each ship, read from the exported RCS_NOZZLES of its file.
+const NOZZLE_TABLES: Record<string, RcsNozzle[]> = {
+  "shift-simple": shiftSimpleNozzles,
+  "shift-dart": shiftDartNozzles,
+  interceptor: interceptorNozzles,
+  lumina: luminaNozzles,
+};
+
+// Models whose nozzle table lives in an inner transformed group: the editor's markers
+// AND click coordinates must use the SAME transform to sit exactly on the orifices.
+const MARKER_TRANSFORMS: Record<string, { position?: [number, number, number]; scale?: number; rotation?: [number, number, number] }> = {
+  "shift-dart": { position: shiftDartFrameOffset },
+  lumina: { scale: LUMINA_SCALE, rotation: [0, LUMINA_YAW, 0] },
+};
 
 // The six editor views, named after the SHIP sides (game ship frame: bow = -Z, stern = +Z,
 // up = +Y, left = -X, right = +X — see Interceptor/ShiftDart "nose pointing forward (-z)"):
@@ -116,6 +136,13 @@ const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
   roll: "rollZ",
 };
 
+// Quaternion that points local +Z (the PlaneGeometry normal) onto the given axis:
+// the rectangle outline then faces the active camera view instead of collapsing
+// into a single line when the view axis lies in the orifice plane.
+function faceToCamera(axis: Vec3): THREE.Quaternion {
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis).normalize());
+}
+
 // Move the Canvas camera to the active view and point it at the origin.
 function CameraRig({ view }: { view: EditorView }) {
   const { camera } = useThree();
@@ -141,10 +168,16 @@ export default function ShipEditor() {
   
   const shipLocalFrameRef = useRef<Group>(null); // group in three is an invisible 3D container it has its own position/rotation/scale
                                                  // applied to all its children (=> ship model)
+  const nozzleFrameRef = useRef<Group>(null); // the marker group carries the model's nozzle-frame transform; clicks convert into THIS frame
   
   // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
   const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
+  // Load the ship's existing nozzles as soon as the ship is displayed (not on the select click).
+  useEffect(() => {
+    setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
+  }, [shipId]);
+  
   // 6-axis coverage: saving stays disabled until every dof axis has at least 2 nozzles.
   const axisCounts = DOF_AXES.map((axis) => nozzlePoints.filter((n) => n.fires[axis] !== undefined).length);
   const canSave = nozzlePoints.length > 0 && axisCounts.every((count) => count >= 2);
@@ -240,8 +273,9 @@ export default function ShipEditor() {
     if (!shipLocked || view === "game") return; // nozzles only after the ship is selected; game view = simulate only
     const worldPoint = event.point; // Vector3: world coordinates of the click on the hull
 
-    // Convert the world point to the ship's local frame (the group we move/rotate)
-    const localPoint = shipLocalFrameRef.current?.worldToLocal(worldPoint.clone()); // ship local frame
+    // Convert the world point to the nozzle frame (the marker group's transform = the model's inner group)
+    const frame = nozzleFrameRef.current ?? shipLocalFrameRef.current;
+    const localPoint = frame?.worldToLocal(worldPoint.clone());
     if (localPoint) {
       const pos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
@@ -272,13 +306,18 @@ export default function ShipEditor() {
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
             <Model ctlRef={commandsRef} />
-            {/* red marker sphere at each placed nozzle point (inside the ship-frame group) */}
-            {nozzlePoints.map((nozzle, pointIndex) => (
-              <mesh key={pointIndex} position={nozzle.pos}>
-                <sphereGeometry args={[0.06, 12, 12]} />
-                <meshBasicMaterial color="#ff3333" />
-              </mesh>
-            ))}
+            {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
+                transform so it surrounds the existing black orifice exactly */}
+            <group ref={nozzleFrameRef} {...(MARKER_TRANSFORMS[shipId] ?? {})}>
+              {nozzlePoints.map((nozzle, pointIndex) => (
+                <group key={pointIndex} position={nozzle.pos} quaternion={faceToCamera(VIEW_EXHAUSTS[view])}>
+                  <lineSegments>
+                    <edgesGeometry args={[new THREE.PlaneGeometry(0.18, 0.18)]} />
+                    <lineBasicMaterial color="#ff3333" />
+                  </lineSegments>
+                </group>
+              ))}
+            </group>
           </group>
         </Suspense>
       </Canvas>
