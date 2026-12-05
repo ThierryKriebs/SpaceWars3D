@@ -28,9 +28,12 @@ type NozzlePanelProps = {
   nozzles: RcsNozzle[];
   selectedIndex: number | null;
   onSelect: (index: number) => void;
+  // Delete button on the right of each row calls onDelete(index), prop passed by the parent.
+  // The parent fixes the selection when the deleted index was before or equal to the selection.
+  onDelete: (index: number) => void;
 };
 
-export default function NozzlePanel({ nozzles, selectedIndex, onSelect }: NozzlePanelProps) {
+export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete }: NozzlePanelProps) {
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
   return (
@@ -65,21 +68,32 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect }: Nozzle
           <ul className="flex-1 overflow-y-auto">
             {nozzles.map((nozzle, index) => (
               <li key={index}>
-                <button
-                  onClick={() => onSelect(index)}
-                  title={`${nozzle.id} pos [${nozzle.pos.map((c) => c.toFixed(3)).join(", ")}] — exhaust [${nozzle.exhaust.map((c) => c.toFixed(3)).join(", ")}]`}
-                  className={`grid w-full grid-cols-[2rem_repeat(6,minmax(0,1fr))] px-1 py-0.5 text-left hover:bg-zinc-800 ${selectedIndex === index ? "bg-blue-900 text-blue-200" : ""}`}
-                >
-                  <span className="text-center">{index + 1}</span>
-                  {DOF_AXES.map((axis) => {
-                    const sign = nozzle.fires[axis];
-                    return (
-                      <span key={axis} className={`text-center ${sign === undefined ? "" : "font-bold text-zinc-100"}`}>
-                        {sign === undefined ? "" : sign > 0 ? "+" : "−"}
-                      </span>
-                    );
-                  })}
-                </button>
+                {/* The row is a flex: the select <button> (grid with number + 6 axes) and,
+                    as a sibling (never nested in a button), a small delete button -> onDelete(index) */}
+                <div className="flex items-center">
+                  <button
+                    onClick={() => onSelect(index)}
+                    title={`${nozzle.id} pos [${nozzle.pos.map((c) => c.toFixed(3)).join(", ")}] — exhaust [${nozzle.exhaust.map((c) => c.toFixed(3)).join(", ")}]`}
+                    className={`grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] px-1 py-0.5 text-left hover:bg-zinc-800 ${selectedIndex === index ? "bg-blue-900 text-blue-200" : ""}`}
+                  >
+                    <span className="text-center">{index + 1}</span>
+                    {DOF_AXES.map((axis) => {
+                      const sign = nozzle.fires[axis];
+                      return (
+                        <span key={axis} className={`text-center ${sign === undefined ? "" : "font-bold text-zinc-100"}`}>
+                          {sign === undefined ? "" : sign > 0 ? "+" : "−"}
+                        </span>
+                      );
+                    })}
+                  </button>
+                  <button
+                    onClick={() => onDelete(index)}
+                    title={`supprimer ${nozzle.id}`}
+                    className="ml-1 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900"
+                  >
+                    X
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

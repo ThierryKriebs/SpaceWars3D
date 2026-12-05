@@ -197,6 +197,16 @@ export default function ShipEditor() {
     setSelectedNozzleIndex(null); // new ship: no selection
   }, [shipId]);
   
+  // onDelete(index): removes the nozzle from nozzlePoints and fixes selectedNozzleIndex if needed
+  // (when the deleted nozzle was the selected one or came before it)
+  const handleDeleteOneNozzle = (indexToDelete: number) => {
+    setNozzlePoints((prev) => prev.filter((_, i) => i !== indexToDelete));
+    // After deletion the remaining indices shift: if the deleted nozzle was before the
+    // selection, shift it down by one; if it WAS the selection, select the neighbor instead
+    // (the new last index is nozzlePoints.length - 2, since one nozzle was just removed).
+    setSelectedNozzleIndex((prev) => (prev === null ? null : prev > indexToDelete ? prev - 1 : Math.min(prev, nozzlePoints.length - 2)));
+  };
+
   // 6-axis coverage: saving stays disabled until every dof axis has at least 2 nozzles.
   const axisCounts = DOF_AXES.map((axis) => nozzlePoints.filter((n) => n.fires[axis] !== undefined).length);
   const canSave = nozzlePoints.length > 0 && axisCounts.every((count) => count >= 2);
@@ -406,7 +416,7 @@ export default function ShipEditor() {
         </select>
       </div>
       {/* bottom-left panel: delegated to the child component NozzlePanel (own file in this folder) */}
-      <NozzlePanel nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} onSelect={setSelectedNozzleIndex} />
+      <NozzlePanel nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} onSelect={setSelectedNozzleIndex} onDelete={handleDeleteOneNozzle} />
      
       {/* button for test keyboard */}
       <div className="absolute bottom-0 right-0 p-4 text-sm text-zinc-100">
