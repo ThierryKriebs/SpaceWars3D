@@ -43,13 +43,13 @@ Un schéma **Mermaid** avec les vrais noms du code, tel qu’il existe aujourd�
 ```mermaid
 flowchart TD
     page["page.tsx"] -->|"dynamic(ssr:false)"| scene["Scene.tsx"]
-    scene -->|"pose le cadre<br/>(le &lt;canvas /&gt;)"| canvas
+    scene -->|"pose le cadre<br/>(canvas)"| canvas
     scene -->|"branche une fois au moment de l'import"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
     subgraph canvas["&lt;Canvas /&gt;"]
         gl["&lt;GameLoop /&gt; (GameLoop)"]
         cam["&lt;CameraRig.tsx /&gt; (CameraRig.tsx)"]
         ent["&lt;Entities.tsx /&gt; (Entities.tsx)"]
-        space["&lt;Space /&gt; (<Space>)"]
+        space["&lt;Space /&gt; (Space)"]
         stars["&lt;Stars /&gt; (Space/Stars.tsx)"]
         sun["&lt;Sun /&gt; (Sun.tsx)"]
         earth["&lt;Earth /&gt; (Earth.tsx)"]
