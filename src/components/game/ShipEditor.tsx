@@ -4,8 +4,8 @@
 // with a 2D selector (◀ ▶) to browse the registry. Click on the hull logs the 3D point
 // (raycast); placing markers comes in a later step.
 // WebGL never renders on the server: loaded by app/ship-editor/page.tsx with dynamic(..., { ssr: false }).
-import { Suspense, useEffect, useRef, useState } from "react";
-import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
@@ -139,11 +139,32 @@ const DOF_AXIS_LABELS: Record<(typeof DOF_AXES)[number], string> = {
   roll: "rollZ",
 };
 
-// Quaternion that points local +Z (the PlaneGeometry normal) onto the given axis:
-// the rectangle outline then faces the active camera view instead of collapsing
-// into a single line when the view axis lies in the orifice plane.
-function faceToCamera(axis: Vec3): THREE.Quaternion {
-  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis).normalize());
+// Billboard (display board) marker: every frame, orient the group so its local +Z faces the camera,
+// compensating the parent (nozzle-frame) transform. The rectangle outline then always
+// appears as a full square — in every view and on every ship, whatever its NOZZLE_FRAME.
+function CameraFacing({ position, children }: { position: Vec3; children: ReactNode }) {
+  const ref = useRef<Group>(null);
+  const { camera } = useThree();
+  useFrame(() => {
+    // billboard: like a road sign, the marker turns each frame to always face the camera
+    // Simple protection if the parent from all Nozzle (group NozzleFrameRef) is not mounted yet: skip this frame, the next one will do it.
+    const group = ref.current;
+    if (!group?.parent) return;
+
+    // The parent (nozzle-frame) transform is applied to the nozzle position, so the marker
+    const parentWorldQuat = new THREE.Quaternion();
+    
+    // Invert the parent world quaternion to cancel its rotation, then apply the camera's quaternion to face the camera.
+    group.parent.getWorldQuaternion(parentWorldQuat).invert();
+    
+    // The marker's quaternion = parent world inverse x camera quaternion.
+    group.quaternion.copy(parentWorldQuat).multiply(camera.quaternion);
+  });
+  return (
+    <group ref={ref} position={position}>
+      {children}
+    </group>
+  );
 }
 
 // Move the Canvas camera to the active view and point it at the origin.
@@ -313,12 +334,12 @@ export default function ShipEditor() {
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
               {nozzlePoints.map((nozzle, pointIndex) => (
-                <group key={pointIndex} position={nozzle.pos} quaternion={faceToCamera(VIEW_EXHAUSTS[view])}>
+                <CameraFacing key={pointIndex} position={nozzle.pos}>
                   <lineSegments>
                     <edgesGeometry args={[new THREE.PlaneGeometry(0.18, 0.18)]} />
                     <lineBasicMaterial color="#ff3333" />
                   </lineSegments>
-                </group>
+                </CameraFacing>
               ))}
             </group>
           </group>
