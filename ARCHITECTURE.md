@@ -49,9 +49,9 @@ flowchart TD
         gl["&lt;GameLoop /&gt; (GameLoop)"]
         cam["&lt;CameraRig.tsx /&gt; (CameraRig.tsx)"]
         ent["&lt;Entities.tsx /&gt; (Entities.tsx)"]
-        space["&lt;Space /&gt;"]
-        sun["&lt;Sun /&gt;"]
-        earth["&lt;Earth /&gt;"]
+        space["&lt;Space /&gt; (Space.tsx)"]
+        sun["&lt;Sun /&gt; (Sun.tsx)"]
+        earth["&lt;Earth /&gt; (Earth.tsx)"]
     end
     gl -.->|"techniquement : son useFrame appelle Loop.tick()"| loop
     loop -->|"attachKeyboard() : une fois"| kb["keyboard.ts (controls/)"]
@@ -61,7 +61,7 @@ flowchart TD
     ps -->|"écrit"| state
     nt -->|"écrit"| state
     ent -->|"lisent"| state
-    cam -->|"lisent"| state
+    cam -->|"lit à chaque frame (useFrame)"| state
     ent -->|"met à jour chaque objet : position.set(), rotation.set()"| obj3d["objets 3D — three.js (THREE.Group)"]
     cam -->|"place la caméra : position.set(), lookAt()"| obj3d
     obj3d -->|"r3f peint l'écran, image par image"| screen["📱 écran"]
