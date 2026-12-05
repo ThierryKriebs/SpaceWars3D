@@ -43,7 +43,7 @@ Un schéma **Mermaid** avec les vrais noms du code, tel qu’il existe aujourd�
 ```mermaid
 flowchart TD
     page["page.tsx"] -->|"dynamic(ssr:false)"| scene["Scene.tsx"]
-    scene -->|"pose le cadre, (le Canvas)"| canvas
+    scene -->|"pose le cadre : &lt;Canvas /&gt;"| canvas
     scene -->|"branche une fois au moment de l'import"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
     subgraph canvas["&lt;Canvas /&gt;"]
         gl["&lt;GameLoop /&gt; (GameLoop)"]
