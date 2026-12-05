@@ -1863,3 +1863,9 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : bloc 3 — bouton « enregistrer » dans ShipEditor (bloqué tant qu'un axe des 6 est sous 2 tuyères) + confirmation + POST vers `/api/ship-editor/save` ; puis la toolbar / le bouton « poser » selon la vision actée. Commit + push par Thierry.
 
 **Règle du projet** : une session = une victoire.
+
+**Fait** : éditeur `/ship-editor` restructuré en répertoire-composant `components/game/ShipEditor/` (`index.tsx` + `NozzlePanel.tsx`) : panneau de tuyères interactif (en-tête sticky translation|rotation, colonnes X/Y/Z puis tangage/lacet/roulis, lignes cliquables numérotées, symboles +/− par axe, ligne de couverture 2/axe), sélection = double rectangle bleu en 3D (billboard `CameraFacing`, parent inversé), bouton X de suppression par ligne (avec `hiddenNozzleIds` transmis aux modèles pour cacher le matériel 3D, contrat `NozzleFrame` uniforme exporté par chaque vaisseau), auto-scroll du panneau à l'ajout, auto-sélection de la tuyère créée, boutons test/annuler/enregistrer sous le tableau (props groupées `actions`), présélection de la 1ʳᵉ tuyère au verrouillage. Fixes : un seul nozzle par clic (`stopPropagation` + `raycast` désactivé sur les marqueurs), annuler restaure la table d'origine, `tsc` propre.
+
+**Appris / incidents** : un clic raycast plusieurs mailles (bulles → plusieurs tuyères) ; les billboards perpendiculaires au rayon interceptaient les clics avant la coque ; `raycast={() => null}` sur un groupe ne désactive pas ses enfants (le mettre sur chaque `lineSegments`) ; `grid-cols-[2rem_repeat(6,minmax(0,1fr))]` = colonnes fixes égales, le contenu ne les fait pas varier ; `ref` sur `<ul>` = accès DOM officiel pour le scroll impératif.
+
+**Prochaine étape** : commit + push par Thierry. Ensuite : idée notée pour plus tard — soulever le rectangle selon la hauteur max du périmètre (raycasts sur les bords) pour les coques courbes.
