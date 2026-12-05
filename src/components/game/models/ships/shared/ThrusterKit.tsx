@@ -70,6 +70,16 @@ export interface RcsNozzle {
   plumeScale?: number; // optional plume size multiplier (default 1) — for hulls whose wrapper group scales the thrusters (GLB models): divide by the wrapper scale so the plume keeps its WORLD size
 }
 
+// Transform of the inner group that carries the hull AND the nozzles of a ship
+// (GLB scale/yaw, recentering offset...). Nozzle pos values live in THIS frame.
+// Uniform contract: every ship exports its own NOZZLE_FRAME, and the ship editor
+// applies the SAME transform to its markers and click coordinates.
+export interface NozzleFrame {
+  position?: Vec3;
+  scale?: number;
+  rotation?: Vec3;
+}
+
 /* ============================================================================
    THE TRANSLATOR — commands -> intensities (one single function for all)
    ============================================================================ */

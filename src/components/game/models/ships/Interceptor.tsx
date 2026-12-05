@@ -1,7 +1,10 @@
 // The Interceptor mockup — angular light fighter, pure visuals, no logic (models/ decide nothing).
 import { useMemo, type MutableRefObject } from "react";
 
-import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
+import { Thruster, type NozzleFrame, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
+
+// Uniform contract: every ship exports its own NOZZLE_FRAME (empty = nozzle frame = ship frame).
+export const NOZZLE_FRAME: NozzleFrame = {};
 
 // Nozzle table of this ship, placed via /ship-editor and written back by the dev save route
 // (standard: declared under the name RCS_NOZZLES, never exported, always the same name).

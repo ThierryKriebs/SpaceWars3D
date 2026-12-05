@@ -1,6 +1,6 @@
 import { useMemo, type MutableRefObject } from "react";
 import { useGLTF } from "@react-three/drei";
-import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
+import { Thruster, type NozzleFrame, type RcsNozzle, type ShipCommands, type ThrusterRegistry } from "./shared/ThrusterKit";
 
 // The Lumina mockup — external GLB (Meshy "Lumina Voyager"), pure visuals, no logic
 // (models/ decide nothing). Served from /public/models/ like every static asset.
@@ -10,6 +10,11 @@ import { Thruster, type RcsNozzle, type ShipCommands, type ThrusterRegistry } fr
 // (~4 units, like ShiftSimple).
 export const LUMINA_SCALE = 2.2;
 export const LUMINA_YAW = -Math.PI / 2;
+
+// Uniform contract: every ship exports its own NOZZLE_FRAME — the wrapper group below
+// applies it to hull AND thrusters, and the ship editor applies the SAME transform to
+// its markers and click coordinates.
+export const NOZZLE_FRAME: NozzleFrame = { scale: LUMINA_SCALE, rotation: [0, LUMINA_YAW, 0] };
 
 // The Lumina nozzle table — GLB LOCAL units (the wrapper group below applies
 // LUMINA_SCALE/LUMINA_YAW to the thrusters exactly like to the hull). Axes in this space:
@@ -85,7 +90,7 @@ export function Lumina({ ctlRef }: { ctlRef: MutableRefObject<ShipCommands> }) {
     });
   }, [scene]);
   return (
-    <group scale={LUMINA_SCALE} rotation={[0, LUMINA_YAW, 0]}>
+    <group {...NOZZLE_FRAME}>
       <primitive object={scene} />
       {/* the plumes: shared ThrusterKit nozzles driven by the command envelope (ctlRef),
           positions in GLB local units so the wrapper scales/rotates them with the hull */}

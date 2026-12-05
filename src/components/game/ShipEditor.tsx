@@ -9,11 +9,11 @@ import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Group } from "three";
 import { modelRegistry } from "./Entities";
-import { makeShipCommands, type RcsNozzle, type ShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
-import { RCS_NOZZLES as interceptorNozzles } from "./models/ships/Interceptor";
-import { RCS_NOZZLES as luminaNozzles, LUMINA_SCALE, LUMINA_YAW } from "./models/ships/Lumina";
-import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME_OFFSET as shiftDartFrameOffset } from "./models/ships/ShiftDart";
-import { RCS_NOZZLES as shiftSimpleNozzles } from "./models/ships/ShiftSimple";
+import { makeShipCommands, type NozzleFrame, type RcsNozzle, type ShipCommands, type Vec3 } from "./models/ships/shared/ThrusterKit";
+import { RCS_NOZZLES as interceptorNozzles, NOZZLE_FRAME as interceptorFrame } from "./models/ships/Interceptor";
+import { RCS_NOZZLES as luminaNozzles, NOZZLE_FRAME as luminaFrame } from "./models/ships/Lumina";
+import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME as shiftDartFrame } from "./models/ships/ShiftDart";
+import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } from "./models/ships/ShiftSimple";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -26,11 +26,14 @@ const NOZZLE_TABLES: Record<string, RcsNozzle[]> = {
   lumina: luminaNozzles,
 };
 
-// Models whose nozzle table lives in an inner transformed group: the editor's markers
-// AND click coordinates must use the SAME transform to sit exactly on the orifices.
-const MARKER_TRANSFORMS: Record<string, { position?: [number, number, number]; scale?: number; rotation?: [number, number, number] }> = {
-  "shift-dart": { position: shiftDartFrameOffset },
-  lumina: { scale: LUMINA_SCALE, rotation: [0, LUMINA_YAW, 0] },
+// Uniform contract: every ship exports its own NOZZLE_FRAME (the transform of the inner
+// group that carries hull AND nozzles). The editor's markers AND click coordinates use
+// the SAME transform, so they sit exactly on the orifices.
+const NOZZLE_FRAMES: Record<string, NozzleFrame> = {
+  "shift-simple": shiftSimpleFrame,
+  "shift-dart": shiftDartFrame,
+  interceptor: interceptorFrame,
+  lumina: luminaFrame,
 };
 
 // The six editor views, named after the SHIP sides (game ship frame: bow = -Z, stern = +Z,
@@ -308,7 +311,7 @@ export default function ShipEditor() {
             <Model ctlRef={commandsRef} />
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
-            <group ref={nozzleFrameRef} {...(MARKER_TRANSFORMS[shipId] ?? {})}>
+            <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
               {nozzlePoints.map((nozzle, pointIndex) => (
                 <group key={pointIndex} position={nozzle.pos} quaternion={faceToCamera(VIEW_EXHAUSTS[view])}>
                   <lineSegments>

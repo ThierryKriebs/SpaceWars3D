@@ -46,6 +46,7 @@ import {
   ThrusterRegistry,
   type RcsNozzle,
   type Vec3,
+  type NozzleFrame,
 } from "./shared/ThrusterKit";
 
 export { makeShipCommands, ShipEnv, nozzleIntensity };
@@ -56,10 +57,10 @@ export { makeShipCommands, ShipEnv, nozzleIntensity };
    Add/remove a nozzle = one line here, NOTHING else.
    ============================================================================ */
 
-// Standard (ship-editor save route): nozzle tables are never exported.
 // Transform of the inner group that carries the hull AND the nozzles (recentering):
-// nozzle pos values live in THIS frame — the ship editor reads it to place markers/clicks.
-export const NOZZLE_FRAME_OFFSET: [number, number, number] = [0, 0, 0.3];
+// nozzle pos values live in THIS frame. Uniform contract: every ship exports its own
+// NOZZLE_FRAME — the ship editor applies the SAME transform to markers and clicks.
+export const NOZZLE_FRAME: NozzleFrame = { position: [0, 0, 0.3] };
 
 export const RCS_NOZZLES: RcsNozzle[] = [
   // ---- NOSE (max lever arm on z: pitch + yaw) — drilled
@@ -486,7 +487,7 @@ export function ShiftDart({
     <group>
       {/* recentering: the shift dart (nose -3.2 -> tail +2.6) rotates around its
           center of mass, not around its tail */}
-      <group position={NOZZLE_FRAME_OFFSET}>
+      <group {...NOZZLE_FRAME}>
         <Fuselage />
         <DorsalSpine />
         <Tank side={1} />
