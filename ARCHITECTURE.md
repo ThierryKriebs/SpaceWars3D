@@ -43,7 +43,7 @@ Un schéma **Mermaid** avec les vrais noms du code, tel qu’il existe aujourd�
 ```mermaid
 flowchart TD
     page["page.tsx"] -->|"dynamic(ssr:false)"| scene["Scene.tsx"]
-    scene -->|"pose le cadre"| canvas
+    scene -->|"pose le cadre (le <Canvas />)"| canvas
     scene -->|"branche une fois au moment de l'import"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
     subgraph canvas["&lt;Canvas /&gt;"]
         gl["&lt;GameLoop /&gt; (GameLoop)"]
@@ -99,8 +99,8 @@ Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavie
 
 1. **`page.tsx`** branche la scène (`ssr:false`) et n’existe plus. Une seule URL : `/play`.
 2. **`Scene.tsx`** n’a AUCUNE méthode. Il réalise deux actions représentées sur le schéma par deux flèches :
-   - lors de l’import de `loop.ts`, l’initialisation — `attachKeyboard()`, `spawnPlayer()` — est réalisée ;
-   - il pose également une fois le cadre (le `<Canvas />` de three.js) et les blocs contenus à l’intérieur (l’espace avec ses étoiles, le soleil, la Terre… ainsi que son composant interne `<GameLoop />`). `<GameLoop />` possède un `useFrame`, afin de réagir à chaque nouvelle frame : à chaque frame, un appel à `Loop.tick()` est réalisé. `Loop.tick` est considéré comme étant « le cœur du jeu ».
+   - Lors de l’import de `loop.ts`, l’initialisation de `attachKeyboard()` et de `spawnPlayer()` est réalisée ;
+   - Il pose également une fois le cadre (le `<Canvas />` de Threejs) et les blocs contenuent à l’intérieur (l’espace avec ses étoiles, le soleil, la terre... ainsi que son composant interne `<GameLoop />`). `<GameLoop />` possède un `useFrame`, afin de réagir à chaque nouvelle frame. A chaque nouvelle frame, un appel à `Loop.tick` sera réalisé. `Loop.tick` est considéré comme étant << le coeur du jeu>>
 3. **`loop.ts`**, à CHAQUE rendu : l’accumulateur découpe le temps en **pas fixes** (`STEP = 1/60`), et à chaque pas il appelle deux composants : **`PlayerShip.ts`** → `updatePlayer()` (l’acteur décide — intentions dans la photo) puis **`newton.ts`** → `updateShips(STEP)` (le SEUL écrivain de position). **`collisions.ts`** et **`events.ts`** s’inséreront entre les deux le jour venu.
 4. **`keyboard.ts`** (dans `controls/`) : branché **UNE fois** au chargement du module de `loop.ts` — `attachKeyboard()`. Puis il ne vit que par ses événements : **à chaque touche** enfoncée/relâchée, il écrit directement `state.input` (`thrust`, `brake`, `yawLeft`… — des intentions 0-1, jamais des mouvements : le jeu ne voit jamais les touches).
 
