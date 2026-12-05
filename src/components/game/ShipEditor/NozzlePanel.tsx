@@ -8,6 +8,7 @@
 // Table with a sticky header + scrollable list
 // Each row: number + 6 axes, clear symbol (+ / -) when fires[axis] exists, otherwise nothing
 // Clicking a row calls onSelect(index) to light the 3D marker in blue
+import { useEffect, useRef } from "react";
 import type { RcsNozzle } from "../models/ships/shared/ThrusterKit";
 
 // The six dof axes, ordered X, Y, Z within each group (validation: at least 2 nozzles per axis).
@@ -47,6 +48,12 @@ type NozzlePanelProps = {
 export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSelect, onDelete, actions }: NozzlePanelProps) {
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
+  // Auto-scroll the list to the bottom whenever a nozzle is added.
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [nozzles.length]);
   return (
     // Panel delegated to the child component NozzlePanel (this file):
     // - one clickable row per nozzle, with its number
@@ -84,8 +91,8 @@ export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSele
               <span className="ml-1 w-7 shrink-0"></span>
             </div>
           </div>
-          {/* scrollable list */}
-          <ul className="flex-1 overflow-y-auto">
+          {/* scrollable list (auto-scrolls to the bottom when a nozzle is added) */}
+          <ul ref={listRef} className="flex-1 overflow-y-auto">
             {nozzles.map((nozzle, index) => (
               <li key={index}>
                 {/* The row is a flex: the select <button> (grid with number + 6 axes) and,

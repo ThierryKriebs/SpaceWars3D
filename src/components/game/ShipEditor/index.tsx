@@ -328,6 +328,7 @@ export default function ShipEditor() {
       const exhaust = VIEW_EXHAUSTS[view];
       const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: determineFiresTranslationAndRotation(pos, exhaust) };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
+      setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
         "pos=" + pos.map((coord) => coord.toFixed(3)),
