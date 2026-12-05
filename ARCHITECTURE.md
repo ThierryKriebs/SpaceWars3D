@@ -46,9 +46,9 @@ flowchart TD
     scene -->|"pose le cadre"| canvas
     scene -->|"branche une fois"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
     subgraph canvas["&lt;Canvas /&gt;"]
-        gl["&lt;GameLoop /&gt; (porte-crochet)"]
-        cam["&lt;CameraRig.tsx /&gt;"]
-        ent["&lt;Entities.tsx /&gt;"]
+        gl["&lt;GameLoop /&gt; (GameLoop)"]
+        cam["&lt;CameraRig.tsx /&gt; (CameraRig.tsx)"]
+        ent["&lt;Entities.tsx /&gt; (Entities.tsx)"]
         space["&lt;Space /&gt;"]
         sun["&lt;Sun /&gt;"]
         earth["&lt;Earth /&gt;"]
@@ -93,7 +93,7 @@ Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavie
 3. **`loop.ts`**, à CHAQUE rendu : l’accumulateur découpe le temps en **pas fixes** (`STEP = 1/60`), et à chaque pas il appelle deux composants : **`PlayerShip.ts`** → `updatePlayer()` (l’acteur décide — intentions dans la photo) puis **`newton.ts`** → `updateShips(STEP)` (le SEUL écrivain de position). **`collisions.ts`** et **`events.ts`** s’inséreront entre les deux le jour venu.
 4. **`keyboard.ts`** (dans `controls/`) : branché **UNE fois** par le premier `tick()` — `attachKeyboard()`. Puis il ne vit que par ses événements : **à chaque touche** enfoncée/relâchée, il écrit directement `state.input` (`thrust`, `brake`, `yawLeft`… — des intentions 0-1, jamais des mouvements : le jeu ne voit jamais les touches).
 
-5. **Les blocs du `<Canvas />`** : `<GameLoop />` (le porte-crochet), `<CameraRig.tsx />` et `<Entities.tsx />` (les miroirs), et le décor empilé `<Space />`, `<Sun />`, `<Earth />` (aucun `useFrame()` : il ne bouge pas).
+5. **Les blocs du `<Canvas />`** : `<GameLoop />`, `<CameraRig.tsx />` et `<Entities.tsx />` (les miroirs), et le décor empilé `<Space />`, `<Sun />`, `<Earth />` (aucun `useFrame()` : il ne bouge pas).
 6. **Qui écrit dans `state.ts` ? Le cœur et le clavier, personne d’autre** : `updatePlayer()`, `updateShips()` à chaque pas fixe, et `keyboard.ts` à chaque touche. Aucun bloc du `<Canvas />` n’y touche jamais.
 7. **Les miroirs ont DEUX flèches, et c’est le point clé** : la première **lit** la photo (`state.ts`) ; la seconde **met à jour les objets 3D de three.js** — `<Entities.tsx />` fait `position.set()` / `rotation.set()` sur chaque `THREE.Group`, `<CameraRig.tsx />` place la caméra (`position.set()`, `lookAt()`). Lire sans recopier n’afficherait rien : la seconde flèche EST l’affichage.
 8. **`state.ts`** (le hub) : écrit par le cœur et le clavier, lu par les miroirs, qui recopient vers les objets 3D. **Une seule direction de circulation.**
