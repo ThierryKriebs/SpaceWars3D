@@ -44,12 +44,13 @@ Un schéma **Mermaid** avec les vrais noms du code, tel qu’il existe aujourd�
 flowchart TD
     page["page.tsx"] -->|"dynamic(ssr:false)"| scene["Scene.tsx"]
     scene -->|"pose le cadre"| canvas
-    scene -->|"branche une fois"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
+    scene -->|"branche une fois au moment de l'import"| loop["loop.ts · Loop.tick(delta) · pas fixe 1/60"]
     subgraph canvas["&lt;Canvas /&gt;"]
         gl["&lt;GameLoop /&gt; (GameLoop)"]
         cam["&lt;CameraRig.tsx /&gt; (CameraRig.tsx)"]
         ent["&lt;Entities.tsx /&gt; (Entities.tsx)"]
-        space["&lt;Space /&gt; (Space.tsx)"]
+        space["&lt;Space /&gt; (<Space>)"]
+        stars["&lt;Stars /&gt; (Space/Stars.tsx)"]
         sun["&lt;Sun /&gt; (Sun.tsx)"]
         earth["&lt;Earth /&gt; (Earth.tsx)"]
     end
@@ -65,6 +66,10 @@ flowchart TD
     ent -->|"met à jour chaque objet : position.set(), rotation.set()"| obj3d["objets 3D — three.js (THREE.Group)"]
     cam -->|"place la caméra : position.set(), lookAt()"| obj3d
     obj3d -->|"r3f peint l'écran, image par image"| screen["📱 écran"]
+    space -->|"monte"| stars
+    stars -.->|"useFrame : recale les étoiles sur la caméra à chaque frame"| obj3d
+    sun -.->|"useFrame : recale le soleil sur la caméra + rayons qui pulsent"| obj3d
+    earth -.->|"useFrame : rotation planète + nuages + atmosphère"| obj3d
 
     %% Couleurs : orange = écrit la photo · bleu = lit la photo · vert = recopie en 3D · gris pointillé = détail technique
     linkStyle 3 stroke:#999999,stroke-dasharray:5
@@ -76,15 +81,19 @@ flowchart TD
     linkStyle 12 stroke:#2a9d8f
     linkStyle 13 stroke:#2a9d8f
     linkStyle 14 stroke:#8d5bb8,stroke-width:2px
+    linkStyle 16 stroke:#999999,stroke-dasharray:5
+    linkStyle 17 stroke:#999999,stroke-dasharray:5
+    linkStyle 18 stroke:#999999,stroke-dasharray:5
     style state fill:#fff3cd,stroke:#b8860b,stroke-width:2px
     style space fill:#f0f0f0,stroke:#bbbbbb,color:#777777
     style sun fill:#f0f0f0,stroke:#bbbbbb,color:#777777
     style earth fill:#f0f0f0,stroke:#bbbbbb,color:#777777
+    style stars fill:#f0f0f0,stroke:#bbbbbb,color:#777777
     style obj3d fill:#e8f6ef,stroke:#2a9d8f
     style screen fill:#efe6f7,stroke:#8d5bb8
 ```
 
-Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavier) · **bleu** = lit la photo (les miroirs) · **vert** = recopie dans les objets 3D de three.js · **gris pointillé** = détail technique (le `useFrame()` de `<GameLoop />` porte l’appel) · **violet** = le rendu final : r3f peint les objets 3D à l’écran, image par image.
+Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavier) · **bleu** = lit la photo (les miroirs) · **vert** = recopie dans les objets 3D de three.js · **gris pointillé** = détail technique (les `useFrame()` : celui de `<GameLoop />` porte l’appel à `Loop.tick()`, ceux du décor animent étoiles/soleil/planète) · **violet** = le rendu final : r3f peint les objets 3D à l’écran, image par image.
 
 **À lire, dans l’ordre des flèches :**
 
@@ -93,7 +102,7 @@ Couleurs du schéma : **orange** = écrit dans `state.ts` (le cœur et le clavie
 3. **`loop.ts`**, à CHAQUE rendu : l’accumulateur découpe le temps en **pas fixes** (`STEP = 1/60`), et à chaque pas il appelle deux composants : **`PlayerShip.ts`** → `updatePlayer()` (l’acteur décide — intentions dans la photo) puis **`newton.ts`** → `updateShips(STEP)` (le SEUL écrivain de position). **`collisions.ts`** et **`events.ts`** s’inséreront entre les deux le jour venu.
 4. **`keyboard.ts`** (dans `controls/`) : branché **UNE fois** par le premier `tick()` — `attachKeyboard()`. Puis il ne vit que par ses événements : **à chaque touche** enfoncée/relâchée, il écrit directement `state.input` (`thrust`, `brake`, `yawLeft`… — des intentions 0-1, jamais des mouvements : le jeu ne voit jamais les touches).
 
-5. **Les blocs du `<Canvas />`** : `<GameLoop />`, `<CameraRig.tsx />` et `<Entities.tsx />` (les miroirs), et le décor empilé `<Space />`, `<Sun />`, `<Earth />` (aucun `useFrame()` : il ne bouge pas).
+5. **Les blocs du `<Canvas />`** : `<GameLoop />`, `<CameraRig.tsx />` et `<Entities.tsx />` (les miroirs), et le décor empilé `<Space />` (qui monte `<Stars />`), `<Sun />`, `<Earth />` — chacun avec ses propres `useFrame` de rendu : `<Stars />` recale les étoiles sur la caméra, `<Sun />` recale le soleil et fait pulser ses rayons, `<Earth />` tourne la planète et dérive les nuages. Ce ne sont PAS des miroirs : aucun n’écrit dans `state.ts`, ils ne font que déplacer leurs propres objets 3D.
 6. **Qui écrit dans `state.ts` ? Le cœur et le clavier, personne d’autre** : `updatePlayer()`, `updateShips()` à chaque pas fixe, et `keyboard.ts` à chaque touche. Aucun bloc du `<Canvas />` n’y touche jamais.
 7. **Les miroirs ont DEUX flèches, et c’est le point clé** : la première **lit** la photo (`state.ts`) ; la seconde **met à jour les objets 3D de three.js** — `<Entities.tsx />` fait `position.set()` / `rotation.set()` sur chaque `THREE.Group`, `<CameraRig.tsx />` place la caméra (`position.set()`, `lookAt()`). Lire sans recopier n’afficherait rien : la seconde flèche EST l’affichage.
 8. **`state.ts`** (le hub) : écrit par le cœur et le clavier, lu par les miroirs, qui recopient vers les objets 3D. **Une seule direction de circulation.**
@@ -667,9 +676,9 @@ Lecture des trois schémas : **lacet** = le nez glisse de z vers x, **tangage** 
 
 | Rotation | Autour de l'axe… | …elle déplace le nez sur | Pourquoi |
 |---|---|---|---|
-| lacet (`ry`) | **y** | **x et z** | un pivot ne déplace jamais rien sur son propre axe ; le nez part de −z, donc il glisse **entre −z et x** |
-| tangage (`rx`) | **x** | **y et z** | même règle en miroir : le nez glisse **entre −z et y** |
-| roulis (`rz`) | **z** | **RIEN** | le pivot z EST l'axe du nez : pivoter sur soi-même ne déplace pas le nez |
+| lacet (yaw, `ry`) | **y** | **x et z** | un pivot ne déplace jamais rien sur son propre axe ; le nez part de −z, donc il glisse **entre −z et x** |
+| tangage (pitch, `rx`) | **x** | **y et z** | même règle en miroir : le nez glisse **entre −z et y** |
+| roulis (roll, `rz`) | **z** | **RIEN** | le pivot z EST l'axe du nez : pivoter sur soi-même ne déplace pas le nez |
 
 Deux conséquences directes, qui expliquent TOUTE l'allure des formules :
 
