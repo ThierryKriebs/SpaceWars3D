@@ -10,8 +10,9 @@
 // Clicking a row calls onSelect(index) to light the 3D marker in blue
 import type { RcsNozzle } from "../models/ships/shared/ThrusterKit";
 
-// The six dof axes (validation: at least 2 nozzles per axis) — shared with index.tsx.
-export const DOF_AXES = ["trans", "strafe", "lift", "pitch", "yaw", "roll"] as const;
+// The six dof axes, ordered X, Y, Z within each group (validation: at least 2 nozzles per axis).
+// Shared with index.tsx (coverage check) — only the DISPLAY order matters here.
+export const DOF_AXES = ["strafe", "lift", "trans", "pitch", "yaw", "roll"] as const;
 
 // Display labels are French UI text — the contract keys above stay "trans"/"yaw"/... everywhere
 // (ShipCommands fields, fires keys, ship tables, shown as tooltip on each column).
@@ -51,7 +52,7 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
     // - the column header stays visible while scrolling
     // - 6 axis columns with a symbol when the nozzle acts on that axis, nothing otherwise
     // - the coverage line (at least 2 nozzles per axis) stays at the bottom of the panel
-    <div className="absolute bottom-16 left-0 flex w-[34rem] flex-col">
+    <div className="absolute bottom-16 left-0 flex w-[36rem] flex-col">
       <div className="flex max-h-64 flex-col rounded border border-zinc-700 bg-zinc-900/90 p-2 font-mono text-[11px] text-zinc-300">
       {nozzles.length === 0 ? (
         <span className="p-2 text-zinc-500">aucune tuyère posée — clique sur la coque</span>
@@ -60,18 +61,26 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
           {/* sticky header: stays visible while the list scrolls — two rows:
               translation | rotation on top, the six axes below */}
           <div className="sticky top-0 border-b border-zinc-700 bg-zinc-900 pb-1">
-            <div className="grid grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
-              <span></span>
-              <span className="col-span-3 text-center">translation</span>
-              <span className="col-span-3 text-center">rotation</span>
+            <div className="flex items-center">
+              <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
+                <span></span>
+                <span className="col-span-3 text-center">translation</span>
+                <span className="col-span-3 text-center">rotation</span>
+              </div>
+              {/* same spacer as the axis row, so both header lines stay aligned with the rows */}
+              <span className="ml-1 w-7 shrink-0"></span>
             </div>
-            <div className="grid grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
-              <span className="text-center">n°</span>
-              {DOF_AXES.map((axis) => (
-                <span key={axis} className="text-center" title={axis}>
-                  {DOF_AXIS_LABELS[axis]}
-                </span>
-              ))}
+            <div className="flex items-center">
+              <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
+                <span className="text-center">n°</span>
+                {DOF_AXES.map((axis) => (
+                  <span key={axis} className="whitespace-nowrap text-center" title={axis}>
+                    {DOF_AXIS_LABELS[axis]}
+                  </span>
+                ))}
+              </div>
+              {/* spacer with the same width as the delete button, so columns stay aligned with the rows */}
+              <span className="ml-1 w-7 shrink-0"></span>
             </div>
           </div>
           {/* scrollable list */}
@@ -99,7 +108,7 @@ export default function NozzlePanel({ nozzles, selectedIndex, onSelect, onDelete
                   <button
                     onClick={() => onDelete(index)}
                     title={`supprimer (non définitivement) ${nozzle.id}`}
-                    className="ml-1 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900"
+                    className="ml-1 w-7 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900"
                   >
                     X
                   </button>
