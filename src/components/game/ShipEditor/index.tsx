@@ -497,7 +497,7 @@ export default function ShipEditor() {
         }}
       />
       {/* right-side inspector panel: always visible, follows the selected nozzle */}
-      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} onResetAxes={handleResetSelectedNozzleAxes} />
+      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} onResetAxes={handleResetSelectedNozzleAxes} onDelete={() => { if (selectedNozzleIndex !== null) handleDeleteOneNozzle(selectedNozzleIndex); }} />
     </>
   );
 }

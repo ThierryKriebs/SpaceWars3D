@@ -4,7 +4,7 @@
 // selected nozzle (body intentionally empty for now — editable fields come in a later step), or
 // shows a placeholder when no nozzle exists. Pure 2D (no three.js import): receives the nozzle
 // through props.
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import type { RcsNozzle, Vec3 } from "../models/ships/shared/ThrusterKit";
 import { DOF_AXES, DOF_AXIS_LABELS } from "./NozzlePanel";
 
@@ -15,9 +15,10 @@ type NozzleInspectorProps = {
   onChange: (updatedNozzle: RcsNozzle) => void; // reports edits upward (pos fields for now)
   onResetPosition: () => void; // back to the original position from the ship's file table
   onResetAxes: () => void; // back to the original fires (axes) from the ship's file table
+  onDelete: () => void; // deletes the selected nozzle (handled by the parent, index.tsx)
 };
 
-export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition, onResetAxes }: NozzleInspectorProps) {
+export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition, onResetAxes, onDelete }: NozzleInspectorProps) {
   return (
     <div
       className={`absolute right-0 top-32 flex min-h-40 w-72 flex-col rounded border-2 p-3 font-mono text-[11px] ${
@@ -28,7 +29,18 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
       <div className="pb-2 pt-2">
         {nozzle ? (
           <>
-            <span className="font-bold text-zinc-100">tuyère {nozzle.id}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-zinc-100">tuyère numéro {nozzle.id.replace("nozzle-", "")}</span>
+              <button
+                onClick={onDelete}
+                disabled={!shipLocked}
+                title="supprimer cette tuyère"
+                aria-label="Supprimer cette tuyère"
+                className="rounded border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:bg-red-900 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
             
             {/* section position X/Y/Z */}
             <div className="mt-2 font-bold uppercase tracking-wider text-zinc-400">position</div>

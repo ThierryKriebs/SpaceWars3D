@@ -1869,3 +1869,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Appris / incidents** : un clic raycast plusieurs mailles (bulles → plusieurs tuyères) ; les billboards perpendiculaires au rayon interceptaient les clics avant la coque ; `raycast={() => null}` sur un groupe ne désactive pas ses enfants (le mettre sur chaque `lineSegments`) ; `grid-cols-[2rem_repeat(6,minmax(0,1fr))]` = colonnes fixes égales, le contenu ne les fait pas varier ; `ref` sur `<ul>` = accès DOM officiel pour le scroll impératif.
 
 **Prochaine étape** : commit + push par Thierry. Ensuite : idée notée pour plus tard — soulever le rectangle selon la hauteur max du périmètre (raycasts sur les bords) pour les coques courbes.
+
+---
+
+## 2026-12-06 — Session 33 : inspecteur de tuyère (NozzleInspector) éditable
+
+**Fait** : `NozzleInspector.tsx` complété — (1) section POSITION X/Y/Z éditable + bouton « réinitialiser » (restore la pos d'origine de la table du vaisseau, match par id) ; (2) séparateur centré entre les sections ; (3) section AXES avec les 6 axes en listes déroulantes (vide/+/−, `disabled` si vaisseau non verrouillé, option « aucun axe » affichée comme un espace, valeur `none` = axe supprimé de `fires`) + bouton « réinitialiser » des axes ; (4) bouton corbeille à côté du titre « tuyère numéro N » (id affiché sans le préfixe `nozzle-`), raccordé dans `index.tsx` à `handleDeleteOneNozzle(selectedNozzleIndex)`. `tsc --noEmit` propre hors préexistant (Terre2065/tempVaisseaux/layout).
+
+**Appris / incidents** : l'option « X » du dropdown était trop proche du « − », remplacée par un espace insécable (`{"\u00A0"}`) ; le bouton supprimer placé d'abord dans l'en-tête a été déplacé à côté du numéro de tuyère sur demande.
+
+**Prochaine étape** : au choix — case `plumeOnly` (champ à ajouter sur `RcsNozzle`, lu par le Thruster), choix du modèle 3D de tuyère, échelle 3 axes de la tuyère, rotation selon la vue (le plus dur, plus tard). Commit + push par Thierry (branche `shipEditor`).
+
+**Règle du projet** : une session = une victoire.
