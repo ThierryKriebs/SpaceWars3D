@@ -212,6 +212,14 @@ export default function ShipEditor() {
     handleSelectedNozzleChange({ ...nozzlePoints[selectedNozzleIndex], pos: original.pos });
   };
 
+  // Reset the selected nozzle's axes (fires) to their original values from the ship's file table
+  const handleResetSelectedNozzleAxes = () => {
+    if (selectedNozzleIndex === null) return;
+    const original = NOZZLE_TABLES[shipId]?.find((n) => n.id === nozzlePoints[selectedNozzleIndex].id);
+    if (!original) return;
+    handleSelectedNozzleChange({ ...nozzlePoints[selectedNozzleIndex], fires: original.fires });
+  };
+
   // Ids of nozzles temporarily deleted this session: their 3D hardware is hidden on the model.
   const [hidden3DNozzlesIds, setHidden3DNozzlesIds] = useState<string[]>([]);
 
@@ -489,7 +497,7 @@ export default function ShipEditor() {
         }}
       />
       {/* right-side inspector panel: always visible, follows the selected nozzle */}
-      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} />
+      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} onResetAxes={handleResetSelectedNozzleAxes} onDelete={() => { if (selectedNozzleIndex !== null) handleDeleteOneNozzle(selectedNozzleIndex); }} />
     </>
   );
 }
