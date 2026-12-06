@@ -192,24 +192,33 @@ export default function ShipEditor() {
   const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
 
   // Ids of nozzles temporarily deleted this session: their 3D hardware is hidden on the model.
-  const [hiddenNozzleIds, setHiddenNozzleIds] = useState<string[]>([]);
+  const [hidden3DNozzlesIds, setHidden3DNozzlesIds] = useState<string[]>([]);
 
   // Load the ship's existing nozzles as soon as the ship is displayed (not on the select click).
   useEffect(() => {
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
     setSelectedNozzleIndex(null); // new ship: no selection
-    setHiddenNozzleIds([]); // new ship: nothing hidden
+    setHidden3DNozzlesIds([]); // new ship: nothing hidden
   }, [shipId]);
   
   // onDelete(index): removes the nozzle from nozzlePoints and fixes selectedNozzleIndex if needed
   // (when the deleted nozzle was the selected one or came before it)
   const handleDeleteOneNozzle = (indexToDelete: number) => {
-    setHiddenNozzleIds((prev) => [...prev, nozzlePoints[indexToDelete].id]); // hide its 3D hardware too
+    setHidden3DNozzlesIds((prev) => [...prev, nozzlePoints[indexToDelete].id]); // hide its 3D hardware too
     setNozzlePoints((prev) => prev.filter((_, i) => i !== indexToDelete));
     // After deletion the remaining indices shift: if the deleted nozzle was before the
     // selection, shift it down by one; if it WAS the selection, select the neighbor instead
     // (the new last index is nozzlePoints.length - 2, since one nozzle was just removed).
     setSelectedNozzleIndex((prev) => (prev === null ? null : prev > indexToDelete ? prev - 1 : Math.min(prev, nozzlePoints.length - 2)));
+  };
+
+  // onDeleteAll(): temporarily deletes every nozzle (their 3D hardware is hidden too);
+  // cancel restores the ship's original nozzle table. Asks first: it is a destructive action.
+  const handleDeleteAllNozzles = () => {
+    if (!window.confirm(`Supprimer temporairement les ${nozzlePoints.length} tuyères de ${shipId} ?`)) return;
+    setHidden3DNozzlesIds((prev) => [...prev, ...nozzlePoints.map((n) => n.id)]); // prev => Last state, not the initial state, because the user may have deleted some nozzles already
+    setNozzlePoints([]);
+    setSelectedNozzleIndex(null);
   };
 
   // 6-axis coverage: saving stays disabled until every dof axis has at least 2 nozzles.
@@ -305,7 +314,7 @@ export default function ShipEditor() {
     setShipLocked(false);
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
     setSelectedNozzleIndex(null);
-    setHiddenNozzleIds([]);
+    setHidden3DNozzlesIds([]);
     setSaveStatus(null);
   };
 
@@ -351,7 +360,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={commandsRef} hiddenNozzleIds={hiddenNozzleIds} />
+            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} />
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
@@ -433,8 +442,9 @@ export default function ShipEditor() {
         selectedIndex={selectedNozzleIndex}
         shipLocked={shipLocked}
         onSelect={setSelectedNozzleIndex}
-        onDelete={handleDeleteOneNozzle}
         actions={{
+          onDelete: handleDeleteOneNozzle,
+          onDeleteAll: handleDeleteAllNozzles,
           testMode,
           onToggleTestMode: handleToggleTestMode,
           onCancel: handleCancel,

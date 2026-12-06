@@ -9,6 +9,7 @@
 // Each row: number + 6 axes, clear symbol (+ / -) when fires[axis] exists, otherwise nothing
 // Clicking a row calls onSelect(index) to light the 3D marker in blue
 import { useEffect, useRef } from "react";
+import { Trash2 } from "lucide-react";
 import type { RcsNozzle } from "../models/ships/shared/ThrusterKit";
 
 // The six dof axes, ordered X, Y, Z within each group (validation: at least 2 nozzles per axis).
@@ -30,12 +31,19 @@ type NozzlePanelProps = {
   nozzles: RcsNozzle[];
   selectedIndex: number | null;
   shipLocked: boolean; // delete buttons are disabled until the ship is selected (locked)
-  onSelect: (index: number) => void;
-  // Delete button on the right of each row calls onDelete(index), prop passed by the parent.
-  // The parent fixes the selection when the deleted index was before or equal to the selection.
-  onDelete: (index: number) => void;
-  // Action buttons rendered below the bordered box: test keyboard on the left, gap, then cancel + save.
+  onSelect: (index: number) => void; // selection pair with selectedIndex (value/onChange style)
+  
+  // All parent actions: the delete buttons (per row + delete-all in the column header) and the
+  // buttons below the bordered box (test keyboard on the left, gap, then cancel + save).
   actions: {
+    // Delete button on the right of each row calls onDelete(index).
+    // The parent fixes the selection when the deleted index was before or equal to the selection.
+    onDelete: (index: number) => void;
+    
+    // Header button of the delete column calls onDeleteAll(): temporarily deletes every nozzle
+    // (the parent asks for confirmation first).
+    onDeleteAll: () => void;
+    
     testMode: boolean;
     onToggleTestMode: () => void;
     onCancel: () => void;
@@ -45,7 +53,7 @@ type NozzlePanelProps = {
   };
 };
 
-export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSelect, onDelete, actions }: NozzlePanelProps) {
+export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSelect, actions }: NozzlePanelProps) {
   // 6-axis coverage: at least 2 nozzles per axis (the save button reads the same rule in index.tsx).
   const axisCounts = DOF_AXES.map((axis) => nozzles.filter((n) => n.fires[axis] !== undefined).length);
   // Auto-scroll the list to the bottom whenever a nozzle is added.
@@ -66,33 +74,42 @@ export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSele
         <span className="p-2 text-zinc-500">aucune tuyère posée — clique sur la coque</span>
       ) : (
         <>
-          {/* sticky header: stays visible while the list scrolls — two rows:
-              translation | rotation on top, the six axes below */}
-          <div className="sticky top-0 border-b border-zinc-700 bg-zinc-900 pb-1">
-            <div className="flex items-center">
-              <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
-                <span></span>
-                <span className="col-span-3 text-center">translation</span>
-                <span className="col-span-3 text-center">rotation</span>
-              </div>
-              {/* same spacer as the axis row, so both header lines stay aligned with the rows */}
-              <span className="ml-1 w-7 shrink-0"></span>
-            </div>
-            <div className="flex items-center">
-              <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
-                <span className="text-center">n°</span>
-                {DOF_AXES.map((axis) => (
-                  <span key={axis} className="whitespace-nowrap text-center" title={axis}>
-                    {DOF_AXIS_LABELS[axis]}
-                  </span>
-                ))}
-              </div>
-              {/* spacer with the same width as the delete button, so columns stay aligned with the rows */}
-              <span className="ml-1 w-7 shrink-0"></span>
-            </div>
-          </div>
-          {/* scrollable list (auto-scrolls to the bottom when a nozzle is added) */}
+          {/* scrollable list (auto-scrolls to the bottom when a nozzle is added).
+              The sticky header lives INSIDE the list, so header and rows share the same width
+              and the delete column stays aligned even when the scrollbar appears. */}
           <ul ref={listRef} className="flex-1 overflow-y-auto">
+            {/* sticky header: stays visible while the list scrolls — two rows:
+                translation | rotation on top, the six axes below */}
+            <li className="sticky top-0 z-10 border-b border-zinc-700 bg-zinc-900 pb-1">
+              <div className="flex items-center">
+                <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
+                  <span></span>
+                  <span className="col-span-3 text-center">translation</span>
+                  <span className="col-span-3 text-center">rotation</span>
+                </div>
+                {/* same spacer as the axis row, so both header lines stay aligned with the rows */}
+                <span className="ml-1 w-7 shrink-0"></span>
+              </div>
+              <div className="flex items-center">
+                <div className="grid flex-1 grid-cols-[2rem_repeat(6,minmax(0,1fr))] font-bold text-zinc-400">
+                  <span className="text-center">n°</span>
+                  {DOF_AXES.map((axis) => (
+                    <span key={axis} className="whitespace-nowrap text-center" title={axis}>
+                      {DOF_AXIS_LABELS[axis]}
+                    </span>
+                  ))}
+                </div>
+                {/* delete-all button in the delete column header (same width as the row buttons, so columns stay aligned) */}
+                <button
+                  onClick={actions.onDeleteAll}
+                  disabled={!shipLocked}
+                  title={shipLocked ? "supprimer (non définitivement) toutes les tuyères" : "sélectionne d'abord le vaisseau"}
+                  className="ml-1 flex w-7 shrink-0 items-center justify-center rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </li>
             {nozzles.map((nozzle, index) => (
               <li key={index}>
                 {/* The row is a flex: the select <button> (grid with number + 6 axes) and,
@@ -114,12 +131,12 @@ export default function NozzlePanel({ nozzles, selectedIndex, shipLocked, onSele
                     })}
                   </button>
                   <button
-                    onClick={() => onDelete(index)}
+                    onClick={() => actions.onDelete(index)}
                     disabled={!shipLocked}
                     title={shipLocked ? `supprimer (non définitivement) ${nozzle.id}` : "sélectionne d'abord le vaisseau"}
                     className="ml-1 w-7 shrink-0 rounded border border-zinc-700 px-1.5 py-0.5 text-red-400 hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    X
+                    <Trash2 size={14} />
                   </button>
                 </div>
               </li>
