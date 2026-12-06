@@ -4,6 +4,7 @@
 // selected nozzle (body intentionally empty for now — editable fields come in a later step), or
 // shows a placeholder when no nozzle exists. Pure 2D (no three.js import): receives the nozzle
 // through props.
+import { RotateCcw } from "lucide-react";
 import type { RcsNozzle, Vec3 } from "../models/ships/shared/ThrusterKit";
 
 type NozzleInspectorProps = {
@@ -11,9 +12,10 @@ type NozzleInspectorProps = {
   hasNozzles: boolean; // false only when the ship has NO nozzle at all
   shipLocked: boolean; // fields are editable only once the ship is locked (selected)
   onChange: (updatedNozzle: RcsNozzle) => void; // reports edits upward (pos fields for now)
+  onResetPosition: () => void; // back to the original position from the ship's file table
 };
 
-export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange }: NozzleInspectorProps) {
+export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition }: NozzleInspectorProps) {
   return (
     <div
       className={`absolute right-0 top-32 flex min-h-40 w-72 flex-col rounded border-2 p-3 font-mono text-[11px] ${
@@ -52,6 +54,14 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
                 </label>
               ))}
             </div>
+            <button
+              onClick={onResetPosition}
+              disabled={!shipLocked}
+              title="revenir à la position d'origine (table du vaisseau)"
+              className="mt-2 flex items-center justify-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <RotateCcw size={12} /> réinitialiser
+            </button>
           </>
         ) : hasNozzles ? (
           <span className="text-zinc-500">aucune tuyère sélectionnée</span>
