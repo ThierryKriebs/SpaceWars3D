@@ -6,6 +6,7 @@
 // through props.
 import { RotateCcw } from "lucide-react";
 import type { RcsNozzle, Vec3 } from "../models/ships/shared/ThrusterKit";
+import { DOF_AXES, DOF_AXIS_LABELS } from "./NozzlePanel";
 
 type NozzleInspectorProps = {
   nozzle: RcsNozzle | null; // the selected nozzle, null if none selected
@@ -13,9 +14,10 @@ type NozzleInspectorProps = {
   shipLocked: boolean; // fields are editable only once the ship is locked (selected)
   onChange: (updatedNozzle: RcsNozzle) => void; // reports edits upward (pos fields for now)
   onResetPosition: () => void; // back to the original position from the ship's file table
+  onResetAxes: () => void; // back to the original fires (axes) from the ship's file table
 };
 
-export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition }: NozzleInspectorProps) {
+export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition, onResetAxes }: NozzleInspectorProps) {
   return (
     <div
       className={`absolute right-0 top-32 flex min-h-40 w-72 flex-col rounded border-2 p-3 font-mono text-[11px] ${
@@ -23,11 +25,12 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
       }`}
     >
       <div className={`border-b pb-1 font-bold uppercase tracking-widest ${nozzle ? "border-[#3399ff] text-blue-200" : "border-zinc-700 text-zinc-100"}`}>inspecteur de tuyère</div>
-      <div className="pt-2">
+      <div className="pb-2 pt-2">
         {nozzle ? (
           <>
             <span className="font-bold text-zinc-100">tuyère {nozzle.id}</span>
-            {/* editable position (nozzle frame) — X/Y/Z number fields */}
+            
+            {/* section position X/Y/Z */}
             <div className="mt-2 font-bold uppercase tracking-wider text-zinc-400">position</div>
             <div className="mt-1 flex flex-col gap-1">
               {(["X", "Y", "Z"] as const).map((axisLabel, axisIndex) => (
@@ -62,6 +65,47 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
             >
               <RotateCcw size={12} /> réinitialiser
             </button>
+
+            {/* small centered divider between the Position and Axes sections */}
+            <div className="mx-auto mt-3 h-px w-32 bg-zinc-700" />
+
+            {/* section axes (3 translations + 3 rotations) — dropdown per axis: X (none) / + / − */}
+            <div className="mt-3 font-bold uppercase tracking-wider text-zinc-400">axes</div>
+            <div className="mt-1 flex flex-col gap-1">
+              {DOF_AXES.map((axis) => {
+                const sign = nozzle.fires[axis];
+                return (
+                  <label key={axis} className="flex items-center justify-between gap-2" title={axis}>
+                    <span>{DOF_AXIS_LABELS[axis]}</span>
+                    <select
+                      value={sign === undefined ? "none" : sign > 0 ? "+" : "−"}
+                      disabled={!shipLocked}
+                      title={shipLocked ? undefined : "sélectionne d'abord le vaisseau"}
+                      onChange={(event) => {
+                        const choice = event.target.value;
+                        const newFires: RcsNozzle["fires"] = { ...nozzle.fires };
+                        if (choice === "none") delete newFires[axis];
+                        else newFires[axis] = choice === "+" ? 1 : -1;
+                        onChange({ ...nozzle, fires: newFires });
+                      }}
+                      className="rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <option value="none">{"\u00A0"}</option>
+                      <option value="+">+</option>
+                      <option value="−">−</option>
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+            <button
+              onClick={onResetAxes}
+              disabled={!shipLocked}
+              title="revenir aux axes d'origine (table du vaisseau)"
+              className="mt-2 flex items-center justify-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-1 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <RotateCcw size={12} /> réinitialiser
+            </button>
           </>
         ) : hasNozzles ? (
           <span className="text-zinc-500">aucune tuyère sélectionnée</span>
@@ -70,7 +114,7 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
         )}
       </div>
       {/* footer: pinned to the bottom of the panel (flex column + min-h), explains the lock */}
-      {!shipLocked && <footer className="mt-auto border-t border-zinc-700 pt-1 text-zinc-500">sélectionner au préalable le vaisseau pour pouvoir le modifier</footer>}
+      {!shipLocked && <footer className={`mt-auto border-t pt-2 text-zinc-500 ${nozzle ? "border-[#3399ff]" : "border-zinc-700"}`}>sélectionner au préalable le vaisseau pour pouvoir le modifier</footer>}
     </div>
   );
 }
