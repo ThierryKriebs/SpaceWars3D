@@ -79,6 +79,10 @@ const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
   game: [0, 0, 1], // unused: hull clicks are disabled in game view
 };
 
+// Click this close (nozzle-frame units) to an existing nozzle selects it instead of
+// stacking a new nozzle on top of it.
+const NOZZLE_CLICK_RADIUS = 0.15;
+
 // Default fires of a placed nozzle, from plain geometry rules (ship frame).
 // The gas blows along `exhaustDirection`, so the ship is pushed along F = -exhaustDirection.
 // A nozzle serves a TRANSLATION (the axis of F) and possibly a ROTATION.
@@ -331,16 +335,30 @@ export default function ShipEditor() {
     const frame = nozzleFrameRef.current ?? shipLocalFrameRef.current;
     const localPoint = frame?.worldToLocal(worldPoint.clone());
     if (localPoint) {
-      const pos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
+      const newNozzlePos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
+      // Click on/near an existing nozzle -> select it, do NOT stack a new nozzle on top of it.
+      let nearestNozzleIndex = -1;
+      let nearestNozzleDist = NOZZLE_CLICK_RADIUS;
+      nozzlePoints.forEach((n, i) => {
+        const distanceToNozzle = Math.hypot(n.pos[0] - newNozzlePos[0], n.pos[1] - newNozzlePos[1], n.pos[2] - newNozzlePos[2]);
+        if (distanceToNozzle < nearestNozzleDist) {
+          nearestNozzleDist = distanceToNozzle;
+          nearestNozzleIndex = i;
+        }
+      });
+      if (nearestNozzleIndex >= 0) {
+        setSelectedNozzleIndex(nearestNozzleIndex); // the blue double rectangle moves to it
+        return;
+      }
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
-      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: determineFiresTranslationAndRotation(pos, exhaust) };
+      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust) };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
-        "pos=" + pos.map((coord) => coord.toFixed(3)),
+        "pos=" + newNozzlePos.map((coord) => coord.toFixed(3)),
         "exhaust=" + exhaust.map((coord) => coord.toFixed(3))
       );
     }
