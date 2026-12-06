@@ -36,7 +36,7 @@ Thierry apprend en codant. Le 5 nov. 2026, une session sans cadre a produit un d
 
 - **`main` = production** : branche stable — c'est elle qui est déployée (branche de production chez l'hébergeur). On n'y merge que du code validé en jeu.
 - **`dev` = intégration et tests** : les chantiers y avancent, testés en local (`pnpm dev`) et sur l'URL de preview générée à chaque push d'une branche hors `main`.
-- **Une branche par grosse fonctionnalité** (ex. `ship-editor`), créée depuis `dev` et mergée dans `dev` une fois jouable.
+- **Une branche par grosse fonctionnalité** (ex. `shipEditor`), créée depuis `dev` et mergée dans `dev` une fois jouable.
 - Flux : `feature → dev → main`. `git switch -c <nom>` crée la branche en local ; `git push -u origin <nom>` l'envoie sur GitHub (ensuite un simple `git push` suffit).
 
 ## Règles techniques critiques
