@@ -32,6 +32,13 @@ Thierry apprend en codant. Le 5 nov. 2026, une session sans cadre a produit un d
 - **Structure du code** : LA référence est **`ARCHITECTURE.md`** (contrainte, principes, règles de circulation).
 - **On repart de zéro, élément par élément** : décision actée le 7 nov. 2026 — plan détaillé des pas dans **`JOURNAL.md`** (session du 7 nov.). La démo (2 fichiers : `app/terre2065/page.tsx` + `components/Terre2065.tsx`) reste vivante telle quelle comme RÉFÉRENCE et vitrine — pas de renommage, pas de maintenance, pas d'option de menu, suppression par décision explicite quand `/play` l'aura rattrapée. Le nouveau code se construit pas à pas dans la structure cible (`/play`), chaque pas compris par Thierry. Ne jamais copier la démo en bloc : on s'en inspire, on en porte des morceaux à la demande, en les expliquant.
 
+## Branches git (acté le 6 déc. 2026)
+
+- **`main` = production** : branche stable — c'est elle qui est déployée (branche de production chez l'hébergeur). On n'y merge que du code validé en jeu.
+- **`dev` = intégration et tests** : les chantiers y avancent, testés en local (`pnpm dev`) et sur l'URL de preview générée à chaque push d'une branche hors `main`.
+- **Une branche par grosse fonctionnalité** (ex. `ship-editor`), créée depuis `dev` et mergée dans `dev` une fois jouable.
+- Flux : `feature → dev → main`. `git switch -c <nom>` crée la branche en local ; `git push -u origin <nom>` l'envoie sur GitHub (ensuite un simple `git push` suffit).
+
 ## Règles techniques critiques
 
 1. **WebGL ne se rend jamais côté serveur** : tout composant three.js est chargé via
