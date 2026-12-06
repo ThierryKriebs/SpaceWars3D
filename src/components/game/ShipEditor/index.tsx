@@ -15,6 +15,7 @@ import { RCS_NOZZLES as luminaNozzles, NOZZLE_FRAME as luminaFrame } from "../mo
 import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME as shiftDartFrame } from "../models/ships/ShiftDart";
 import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } from "../models/ships/ShiftSimple";
 import NozzlePanel, { DOF_AXES } from "./NozzlePanel";
+import NozzleInspector from "./NozzleInspector";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -194,6 +195,14 @@ export default function ShipEditor() {
 
   // The selected nozzle turns blue with a double outline in the 3D view (state lives here)
   const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
+
+  // The selected nozzle itself (null if none), shown in the right-side inspector panel
+  const selectedNozzle = selectedNozzleIndex !== null ? (nozzlePoints[selectedNozzleIndex] ?? null) : null;
+
+  // Inspector edits: replace the selected nozzle with the updated one (pos fields for now)
+  const handleSelectedNozzleChange = (updatedNozzle: RcsNozzle) => {
+    setNozzlePoints((prev) => prev.map((n, i) => (i === selectedNozzleIndex ? updatedNozzle : n)));
+  };
 
   // Ids of nozzles temporarily deleted this session: their 3D hardware is hidden on the model.
   const [hidden3DNozzlesIds, setHidden3DNozzlesIds] = useState<string[]>([]);
@@ -378,7 +387,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} />
+            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} nozzles3dOverride={nozzlePoints} />
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
@@ -471,6 +480,8 @@ export default function ShipEditor() {
           saveStatus,
         }}
       />
+      {/* right-side inspector panel: always visible, follows the selected nozzle */}
+      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} />
     </>
   );
 }

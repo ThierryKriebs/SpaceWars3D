@@ -77,7 +77,7 @@ export const RCS_NOZZLES: RcsNozzle[] = [
 // Divide it back: world plume size ends up identical to the ShiftDart's.
 export const RCS_NOZZLES_SIZED: RcsNozzle[] = RCS_NOZZLES.map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
 
-export function Lumina({ ctlRef, hiddenNozzleIds = [] }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[] }) {
+export function Lumina({ ctlRef, hiddenNozzleIds = [], nozzles3dOverride }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[]; nozzles3dOverride?: RcsNozzle[] }) {
   const { scene } = useGLTF("/models/lumina.glb");
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   // Flag every mesh of this big flat GLB hull: PlasmaGlow reads userData.plasmaAbsoluteThickness
@@ -89,12 +89,15 @@ export function Lumina({ ctlRef, hiddenNozzleIds = [] }: { ctlRef: MutableRefObj
       o.userData.plasmaAbsoluteThickness = true;
     });
   }, [scene]);
+  // 3D nozzle list: the editor's live override when provided, else the file table —
+  // always re-sized (plumeScale) so plumes keep their world size under the GLB wrapper scale.
+  const nozzles3d = (nozzles3dOverride ?? RCS_NOZZLES).map((n) => ({ ...n, plumeScale: 1 / LUMINA_SCALE }));
   return (
     <group {...NOZZLE_FRAME}>
       <primitive object={scene} />
       {/* the plumes: shared ThrusterKit nozzles driven by the command envelope (ctlRef),
           positions in GLB local units so the wrapper scales/rotates them with the hull */}
-      {RCS_NOZZLES_SIZED.map((n) => (
+      {nozzles3d.map((n) => (
         // plumeOnly: plume only — the GLB hull already has black orifices at these spots,
         // no 3D nozzle hardware on top
         <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} plumeOnly hidden={hiddenNozzleIds.includes(n.id)} />

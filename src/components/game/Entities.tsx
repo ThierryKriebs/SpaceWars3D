@@ -15,14 +15,17 @@ import { ShiftSimple } from "./models/ships/ShiftSimple";
 import { ShiftDart } from "./models/ships/ShiftDart";
 import { Interceptor } from "./models/ships/Interceptor";
 import { Lumina } from "./models/ships/Lumina";
-import { makeShipCommands, type ShipCommands } from "./models/ships/shared/ThrusterKit";
+import { makeShipCommands, type RcsNozzle, type ShipCommands } from "./models/ships/shared/ThrusterKit";
 import { PlasmaGlow } from "./effects/PlasmaGlow";
 
 // Every model receives the command envelope (ctlRef) filled from the ship's intent:
 // models animate their hardware from it (RCS gas plumes, engine flame) — pure visuals.
 // hiddenNozzleIds: optional (ship-editor only) — ids of nozzles temporarily deleted in the
 // editor; the model hides their 3D hardware. The game never passes it.
-type ModelProps = { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[] };
+// nozzles3dOverride: optional (ship-editor only) — when set, the model renders these nozzles
+// (live editor state, e.g. repositioned) instead of its file table, so the 3D hardware follows
+// the editor. The game never passes it.
+type ModelProps = { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[]; nozzles3dOverride?: RcsNozzle[] };
 
 // modelRegistry: model name (written in the ship's sheet) -> 3D mockup component.
 // The sheet only carries the string ("shift-simple", "shift-dart"); this registry knows what to render.
