@@ -473,6 +473,7 @@ export function ShiftDart({
   ctlRef,
   onRegistry,
   hiddenNozzleIds = [],
+  nozzles3dOverride,
 }: {
   ctlRef: React.MutableRefObject<ShipCommands>;
   /** Receives the nozzle registry on mount (access by name: tutorial,
@@ -480,6 +481,8 @@ export function ShiftDart({
   onRegistry?: (registry: ThrusterRegistry) => void;
   /** Ship-editor only: ids of temporarily deleted nozzles — their 3D hardware is hidden. */
   hiddenNozzleIds?: string[];
+  /** Ship-editor only: live nozzle list rendered instead of RCS_NOZZLES (3D follows the editor). */
+  nozzles3dOverride?: RcsNozzle[];
 }) {
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   useEffect(() => {
@@ -502,7 +505,7 @@ export function ShiftDart({
         <MissileBay ctlRef={ctlRef} />
         <MainEngine ctlRef={ctlRef} />
         {/* THE NOZZLES: rendered by the SHARED KIT, driven by the table */}
-        {RCS_NOZZLES.map((n) => (
+        {(nozzles3dOverride ?? RCS_NOZZLES).map((n) => (
           <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} hidden={hiddenNozzleIds.includes(n.id)} />
         ))}
       </group>

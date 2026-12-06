@@ -21,7 +21,7 @@ export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-10", pos: [0.018, 0.259, 0.014], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1,"roll":-1} },
 ];
 
-export function Interceptor({ ctlRef, hiddenNozzleIds = [] }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[] }) {
+export function Interceptor({ ctlRef, hiddenNozzleIds = [], nozzles3dOverride }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[]; nozzles3dOverride?: RcsNozzle[] }) {
   const registry = useMemo<ThrusterRegistry>(() => new Map(), []);
   return (
     <group>
@@ -59,7 +59,7 @@ export function Interceptor({ ctlRef, hiddenNozzleIds = [] }: { ctlRef: MutableR
         <meshStandardMaterial color="#223344" />
       </mesh>
       {/* RCS nozzles from the table, driven by the command envelope (ctlRef) */}
-      {RCS_NOZZLES.map((n) => (
+      {(nozzles3dOverride ?? RCS_NOZZLES).map((n) => (
         <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} hidden={hiddenNozzleIds.includes(n.id)} />
       ))}
     </group>

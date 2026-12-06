@@ -15,6 +15,7 @@ import { RCS_NOZZLES as luminaNozzles, NOZZLE_FRAME as luminaFrame } from "../mo
 import { RCS_NOZZLES as shiftDartNozzles, NOZZLE_FRAME as shiftDartFrame } from "../models/ships/ShiftDart";
 import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } from "../models/ships/ShiftSimple";
 import NozzlePanel, { DOF_AXES } from "./NozzlePanel";
+import NozzleInspector from "./NozzleInspector";
 
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
@@ -78,6 +79,10 @@ const VIEW_EXHAUSTS: Record<EditorView, Vec3> = {
   right: [1, 0, 0],
   game: [0, 0, 1], // unused: hull clicks are disabled in game view
 };
+
+// Click this close (nozzle-frame units) to an existing nozzle selects it instead of
+// stacking a new nozzle on top of it.
+const NOZZLE_CLICK_RADIUS = 0.15;
 
 // Default fires of a placed nozzle, from plain geometry rules (ship frame).
 // The gas blows along `exhaustDirection`, so the ship is pushed along F = -exhaustDirection.
@@ -190,6 +195,22 @@ export default function ShipEditor() {
 
   // The selected nozzle turns blue with a double outline in the 3D view (state lives here)
   const [selectedNozzleIndex, setSelectedNozzleIndex] = useState<number | null>(null);
+
+  // The selected nozzle itself (null if none), shown in the right-side inspector panel
+  const selectedNozzle = selectedNozzleIndex !== null ? (nozzlePoints[selectedNozzleIndex] ?? null) : null;
+
+  // Inspector edits: replace the selected nozzle with the updated one (pos fields for now)
+  const handleSelectedNozzleChange = (updatedNozzle: RcsNozzle) => {
+    setNozzlePoints((prev) => prev.map((n, i) => (i === selectedNozzleIndex ? updatedNozzle : n)));
+  };
+
+  // Reset the selected nozzle's position to its original value from the ship's file table (matched by id)
+  const handleResetSelectedNozzlePosition = () => {
+    if (selectedNozzleIndex === null) return;
+    const original = NOZZLE_TABLES[shipId]?.find((n) => n.id === nozzlePoints[selectedNozzleIndex].id);
+    if (!original) return; // session-placed nozzle: no original to restore
+    handleSelectedNozzleChange({ ...nozzlePoints[selectedNozzleIndex], pos: original.pos });
+  };
 
   // Ids of nozzles temporarily deleted this session: their 3D hardware is hidden on the model.
   const [hidden3DNozzlesIds, setHidden3DNozzlesIds] = useState<string[]>([]);
@@ -331,16 +352,30 @@ export default function ShipEditor() {
     const frame = nozzleFrameRef.current ?? shipLocalFrameRef.current;
     const localPoint = frame?.worldToLocal(worldPoint.clone());
     if (localPoint) {
-      const pos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
+      const newNozzlePos: Vec3 = [localPoint.x, localPoint.y, localPoint.z];
+      // Click on/near an existing nozzle -> select it, do NOT stack a new nozzle on top of it.
+      let nearestNozzleIndex = -1;
+      let nearestNozzleDist = NOZZLE_CLICK_RADIUS;
+      nozzlePoints.forEach((n, i) => {
+        const distanceToNozzle = Math.hypot(n.pos[0] - newNozzlePos[0], n.pos[1] - newNozzlePos[1], n.pos[2] - newNozzlePos[2]);
+        if (distanceToNozzle < nearestNozzleDist) {
+          nearestNozzleDist = distanceToNozzle;
+          nearestNozzleIndex = i;
+        }
+      });
+      if (nearestNozzleIndex >= 0) {
+        setSelectedNozzleIndex(nearestNozzleIndex); // the blue double rectangle moves to it
+        return;
+      }
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
-      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos, exhaust, fires: determineFiresTranslationAndRotation(pos, exhaust) };
+      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust) };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
-        "pos=" + pos.map((coord) => coord.toFixed(3)),
+        "pos=" + newNozzlePos.map((coord) => coord.toFixed(3)),
         "exhaust=" + exhaust.map((coord) => coord.toFixed(3))
       );
     }
@@ -360,7 +395,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} />
+            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} nozzles3dOverride={nozzlePoints} />
             {/* rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
                 transform so it surrounds the existing black orifice exactly */}
             <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
@@ -453,6 +488,8 @@ export default function ShipEditor() {
           saveStatus,
         }}
       />
+      {/* right-side inspector panel: always visible, follows the selected nozzle */}
+      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} />
     </>
   );
 }
