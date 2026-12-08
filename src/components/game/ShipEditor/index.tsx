@@ -324,6 +324,23 @@ export default function ShipEditor() {
   }, [testMode, commandsRef]);
 
 
+  // Quit to the main menu: full page reload (like PauseMenu, so no editor state survives).
+  // Always asks first — unsaved changes would be lost.
+  const handleQuit = () => {
+    if (!window.confirm("Quitter l'éditeur et revenir au menu principal ? Les modifications non enregistrées seront perdues.")) return;
+    window.location.href = "/";
+  };
+
+  // Escape also offers to quit (same confirmation as the button).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Escape" || event.repeat) return;
+      handleQuit();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // POST the placed nozzles to the dev-only route, which rewrites RCS_NOZZLES in the ship file.
   const handleSave = async () => {
     if (!canSave) return;
@@ -446,6 +463,17 @@ export default function ShipEditor() {
           </group>
         </Suspense>
       </Canvas>
+      {/* back to main menu (top-left): full page reload, like PauseMenu, so no editor state survives.
+          z-10: the ship-selector bar (inset-x-0 top-8) spans the full width and is later in the DOM —
+          without z-10 it would cover this button and eat its clicks. */}
+      <div className="absolute left-0 top-8 z-10 p-4">
+        <button
+          onClick={handleQuit}
+          className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm text-zinc-100 hover:bg-zinc-800"
+        >
+          menu principal
+        </button>
+      </div>
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">
