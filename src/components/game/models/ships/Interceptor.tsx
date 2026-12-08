@@ -18,7 +18,7 @@ export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-8", pos: [0.410, -0.020, 1.938], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1} },
   { id: "nozzle-9", pos: [-1.428, 0.035, 0.878], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":1} },
   { id: "nozzle-10", pos: [1.398, 0.035, 0.878], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":-1}, plumeOnly: true },
-  { id: "nozzle-10", pos: [0.179, 0.003, -0.972], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1} },
+  { id: "nozzle-12", pos: [0.179, 0.003, -0.972], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1} },
   { id: "nozzle-11", pos: [-0.163, -0.003, -0.973], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":-1} },
 ];
 

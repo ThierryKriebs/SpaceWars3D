@@ -380,9 +380,12 @@ export default function ShipEditor() {
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
+      // Unique id: max numeric suffix among current nozzles + 1 — never collides, even after
+      // deletions (a length-based id would reuse an existing id and break React keys).
+      const nextNozzleId = Math.max(0, ...nozzlePoints.map((n) => parseInt(n.id.replace("nozzle-", ""), 10) || 0)) + 1;
       // New nozzle defaults to plumeOnly: most ships will be imported GLB models whose hull
       // already has its own orifices — only the gas plume is added, no 3D nozzle hardware.
-      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust), plumeOnly: true };
+      const newNozzle: RcsNozzle = { id: `nozzle-${nextNozzleId}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust), plumeOnly: true };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
