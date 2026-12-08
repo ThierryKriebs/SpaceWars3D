@@ -268,21 +268,22 @@ export default function ShipEditor() {
     
     // Table of keys to command fields and values. The ±1 value is written into the command envelope
     // A dictionary with a string as key and an object as value.
+    // Signs mirror what the GAME actually produces in ctl for each key (KEYMAP -> newton ->
+    // ShipMirror, incl. the deliberate yaw inversion ctl.yaw = -visualRotation.y), so the editor
+    // test lights the same nozzles as free flight. Roll keys are the game's roll keys.
     const TEST_KEYMAP: Record<string, { field: "trans" | "strafe" | "lift" | "pitch" | "yaw" | "roll" | "thrust"; value: number }> = {
-      
-      //Key W (keyboard EN not FR!) command the translation along the Z axis (forward/backward)
       KeyW: { field: "trans", value: 1 },
       KeyS: { field: "trans", value: -1 },
-      KeyA: { field: "strafe", value: 1 },
-      KeyD: { field: "strafe", value: -1 },
+      KeyA: { field: "strafe", value: -1 },
+      KeyD: { field: "strafe", value: 1 },
       ShiftLeft: { field: "lift", value: 1 },
       ControlLeft: { field: "lift", value: -1 },
-      Numpad8: { field: "pitch", value: 1 },
-      Numpad5: { field: "pitch", value: -1 },
-      Numpad4: { field: "yaw", value: 1 },
-      Numpad6: { field: "yaw", value: -1 },
-      Numpad7: { field: "roll", value: 1 },
-      Numpad9: { field: "roll", value: -1 },
+      Numpad8: { field: "pitch", value: -1 },
+      Numpad5: { field: "pitch", value: 1 },
+      Numpad4: { field: "yaw", value: -1 },
+      Numpad6: { field: "yaw", value: 1 },
+      ArrowRight: { field: "roll", value: -1 },
+      NumpadEnter: { field: "roll", value: 1 },
       KeyR: { field: "thrust", value: 1 },
     };
 

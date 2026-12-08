@@ -16,10 +16,11 @@ export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-6", pos: [-0.330, -0.010, 0.449], exhaust: [0.000, 0.000, -1.000], fires: {"trans":-1}, plumeOnly: true },
   { id: "nozzle-7", pos: [-0.450, -0.020, 1.938], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1} },
   { id: "nozzle-8", pos: [0.410, -0.020, 1.938], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1} },
-  { id: "nozzle-9", pos: [-1.428, 0.035, 0.878], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":1} },
-  { id: "nozzle-10", pos: [1.398, 0.035, 0.878], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":-1}, plumeOnly: true },
-  { id: "nozzle-12", pos: [0.179, 0.003, -0.972], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1} },
-  { id: "nozzle-11", pos: [-0.163, -0.003, -0.973], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":-1} },
+  { id: "nozzle-9", pos: [-1.428, 0.035, 0.878], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":-1} },
+  { id: "nozzle-10", pos: [1.398, 0.035, 0.878], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1}, plumeOnly: true },
+  { id: "nozzle-12", pos: [0.179, 0.003, -0.972], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":-1} },
+  { id: "nozzle-11", pos: [-0.163, -0.003, -0.973], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":1} },
+  { id: "nozzle-13", pos: [0.001, -0.111, -0.906], exhaust: [0.000, -1.000, 0.000], fires: {"lift":1,"pitch":1}, plumeOnly: true },
 ];
 
 export function Interceptor({ ctlRef, hiddenNozzleIds = [], nozzles3dOverride }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[]; nozzles3dOverride?: RcsNozzle[] }) {
