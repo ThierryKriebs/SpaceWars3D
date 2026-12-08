@@ -1881,3 +1881,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : au choix — case `plumeOnly` (champ à ajouter sur `RcsNozzle`, lu par le Thruster), choix du modèle 3D de tuyère, échelle 3 axes de la tuyère, rotation selon la vue (le plus dur, plus tard). Commit + push par Thierry (branche `shipEditor`).
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 34 : éditeur de vaisseau — plumeOnly de bout en bout, fixes clavier/ids, sortie vers le menu
+
+**Fait** : `plumeOnly` est maintenant un champ de `RcsNozzle` (`ThrusterKit.tsx`), lu par le `<Thruster/>` (plus de prop), case « plume seule » dans `NozzleInspector.tsx`, persisté par la route save (`plumeOnly: true` écrit seulement quand vrai), posé sur les 32 tuyères du Lumina et défaut `true` à la création dans l'éditeur (`index.tsx`). Fixes : déverrouillage du vaisseau après save (`setShipLocked(false)`) pour resélectionner un autre vaisseau ; id unique à la création (max des suffixes + 1) après bug de clés React dupliquées (`nozzle-10` en double dans Interceptor, renommé `nozzle-12`) qui empêchait les nouvelles tuyères de s'allumer au clavier ; signes de toute la `TEST_KEYMAP` alignés sur les valeurs `ctl` réelles du jeu (incl. inversion `ctl.yaw = -visualRotation.y`, roll sur ArrowRight/NumpadEnter) — l'éditeur allume maintenant les mêmes tuyères qu'en vol libre ; bouton « menu principal » haut-gauche (`z-10` nécessaire : la barre `inset-x-0 top-8` le couvrait) + Échap propose aussi de quitter, tous deux via `handleQuit` avec confirmation systématique et rechargement complet (`window.location.href = "/"`). Commits Thierry : `fd8f013`, `fbfb04e`, `cef773c`, `61ccabd`, `8f16ece`, `021f361`. Non commité : le `z-10` + `handleQuit` unifié dans `index.tsx`. Vérifié : `tsc --noEmit` propre hors préexistant, `/ship-editor` et `/` → 200.
+
+**Appris / incidents** : (1) id basé sur `nozzlePoints.length + 1` → collision après suppression → clés React dupliquées → le nouveau `<Thruster/>` ne monte pas ; (2) superposition des overlays absolus : l'ordre DOM + `inset-x-0` couvrent les coins — `z-10` explicite nécessaire ; (3) la table de test de l'éditeur court-circuite newton/ShipMirror, donc ses signes doivent être calqués à la main sur la chaîne réelle du jeu (KEYMAP → newton → `ctl.yaw = -...`), sinon les tuyères allumées sont inversées vs le vol libre ; (4) la route save a réécrit les tables d'Interceptor/ShiftSimple lors des sessions d'édition de Thierry (données voulues, laissées telles quelles).
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`, dont le `z-10`/Échap non commité). Ensuite au choix : symétrie X/Y à la pose (2 ou 4 tuyères miroir), bouton « poser » dédié + menu d'édition au clic sur une plume, toolbar d'actions, ou modèle 3D de tuyère + échelle + rotation selon la normale (points notés, plus tard).
+
+**Règle du projet** : une session = une victoire.
