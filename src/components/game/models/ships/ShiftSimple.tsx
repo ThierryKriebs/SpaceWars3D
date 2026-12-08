@@ -17,6 +17,10 @@ export const RCS_NOZZLES: RcsNozzle[] = [
   { id: "nozzle-5", pos: [-0.050, -0.006, -0.750], exhaust: [0.000, 0.000, 1.000], fires: {"trans":1,"pitch":1,"yaw":-1} },
   { id: "nozzle-7", pos: [-0.391, 0.023, -0.045], exhaust: [-1.000, 0.000, 0.000], fires: {"strafe":1,"yaw":-1,"roll":-1} },
   { id: "nozzle-8", pos: [0.398, 0.005, -0.322], exhaust: [1.000, 0.000, 0.000], fires: {"strafe":-1,"yaw":1,"roll":1} },
+  { id: "nozzle-9", pos: [0.008, 0.397, 0.299], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1}, plumeOnly: true },
+  { id: "nozzle-10", pos: [0.008, 0.397, 0.703], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1} },
+  { id: "nozzle-11", pos: [-0.008, 0.397, 1.335], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1} },
+  { id: "nozzle-12", pos: [0.299, 0.243, 1.185], exhaust: [0.000, 1.000, 0.000], fires: {"lift":-1,"pitch":1,"roll":-1}, plumeOnly: true },
 ];
 
 export function ShiftSimple({ ctlRef, hiddenNozzleIds = [], nozzles3dOverride }: { ctlRef: MutableRefObject<ShipCommands>; hiddenNozzleIds?: string[]; nozzles3dOverride?: RcsNozzle[] }) {
