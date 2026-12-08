@@ -68,6 +68,7 @@ export interface RcsNozzle {
   exhaust: Vec3; // gas EJECTION direction (the force on the ship = -exhaust)
   fires: { pitch?: 1 | -1; yaw?: 1 | -1; roll?: 1 | -1; trans?: 1 | -1; strafe?: 1 | -1; lift?: 1 | -1 }; // which command fires it
   plumeScale?: number; // optional plume size multiplier (default 1) — for hulls whose wrapper group scales the thrusters (GLB models): divide by the wrapper scale so the plume keeps its WORLD size
+  plumeOnly?: boolean; // optional (default false) — render ONLY the gas plume, no 3D hardware (plate/hole/bell); for hulls (e.g. GLB models) that already have their own orifices
 }
 
 // Transform of the inner group that carries the hull AND the nozzles of a ship
@@ -130,19 +131,18 @@ export function Thruster({
   nozzle,
   ctlRef,
   registry,
-  plumeOnly = false,
   hidden = false,
 }: {
   nozzle: RcsNozzle;
   ctlRef: React.MutableRefObject<ShipCommands>;
   registry: ThrusterRegistry;
-  /** plumeOnly: render ONLY the gas plume, no 3D hardware (plate/hole/bell) — for hulls
-      (e.g. GLB models) that already have their own orifices. The plume is then born
-      right at the hull surface (local y 0) instead of at the bell exit (y 0.08). */
-  plumeOnly?: boolean;
   /** hidden: ship-editor only — the whole nozzle (hardware + plume) is invisible. */
   hidden?: boolean;
 }) {
+  // plumeOnly lives on the nozzle data (RcsNozzle.plumeOnly): render ONLY the gas plume,
+  // no 3D hardware — for hulls (e.g. GLB models) that already have their own orifices.
+  // The plume is then born right at the hull surface (local y 0) instead of at the bell exit (y 0.08).
+  const plumeOnly = nozzle.plumeOnly ?? false;
   const plumeRef = useRef<THREE.Mesh>(null);
   const forced = useRef<number | null>(null);
   // Smoothed intensity: the plume grows/shrinks PROGRESSIVELY toward the target

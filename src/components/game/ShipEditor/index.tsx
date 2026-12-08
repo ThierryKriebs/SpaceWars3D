@@ -268,21 +268,22 @@ export default function ShipEditor() {
     
     // Table of keys to command fields and values. The ±1 value is written into the command envelope
     // A dictionary with a string as key and an object as value.
+    // Signs mirror what the GAME actually produces in ctl for each key (KEYMAP -> newton ->
+    // ShipMirror, incl. the deliberate yaw inversion ctl.yaw = -visualRotation.y), so the editor
+    // test lights the same nozzles as free flight. Roll keys are the game's roll keys.
     const TEST_KEYMAP: Record<string, { field: "trans" | "strafe" | "lift" | "pitch" | "yaw" | "roll" | "thrust"; value: number }> = {
-      
-      //Key W (keyboard EN not FR!) command the translation along the Z axis (forward/backward)
       KeyW: { field: "trans", value: 1 },
       KeyS: { field: "trans", value: -1 },
-      KeyA: { field: "strafe", value: 1 },
-      KeyD: { field: "strafe", value: -1 },
+      KeyA: { field: "strafe", value: -1 },
+      KeyD: { field: "strafe", value: 1 },
       ShiftLeft: { field: "lift", value: 1 },
       ControlLeft: { field: "lift", value: -1 },
-      Numpad8: { field: "pitch", value: 1 },
-      Numpad5: { field: "pitch", value: -1 },
-      Numpad4: { field: "yaw", value: 1 },
-      Numpad6: { field: "yaw", value: -1 },
-      Numpad7: { field: "roll", value: 1 },
-      Numpad9: { field: "roll", value: -1 },
+      Numpad8: { field: "pitch", value: -1 },
+      Numpad5: { field: "pitch", value: 1 },
+      Numpad4: { field: "yaw", value: -1 },
+      Numpad6: { field: "yaw", value: 1 },
+      ArrowRight: { field: "roll", value: -1 },
+      NumpadEnter: { field: "roll", value: 1 },
       KeyR: { field: "thrust", value: 1 },
     };
 
@@ -323,6 +324,23 @@ export default function ShipEditor() {
   }, [testMode, commandsRef]);
 
 
+  // Quit to the main menu: full page reload (like PauseMenu, so no editor state survives).
+  // Always asks first — unsaved changes would be lost.
+  const handleQuit = () => {
+    if (!window.confirm("Quitter l'éditeur et revenir au menu principal ? Les modifications non enregistrées seront perdues.")) return;
+    window.location.href = "/";
+  };
+
+  // Escape also offers to quit (same confirmation as the button).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Escape" || event.repeat) return;
+      handleQuit();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   // POST the placed nozzles to the dev-only route, which rewrites RCS_NOZZLES in the ship file.
   const handleSave = async () => {
     if (!canSave) return;
@@ -334,6 +352,8 @@ export default function ShipEditor() {
     });
     const result = await response.json();
     setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
+    // After a successful save the ship is unlocked: the ◀ ▶ selector re-enables and another ship can be picked.
+    if (response.ok) setShipLocked(false);
   };
 
   // Cancel changes: ask first, then unlock the ship selector and restore the ship's ORIGINAL
@@ -378,7 +398,12 @@ export default function ShipEditor() {
       // Exhaust = axis of the active view, blowing from the camera side toward the ship
       // (already in the ship frame — the views are defined in that frame).
       const exhaust = VIEW_EXHAUSTS[view];
-      const newNozzle: RcsNozzle = { id: `nozzle-${nozzlePoints.length + 1}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust) };
+      // Unique id: max numeric suffix among current nozzles + 1 — never collides, even after
+      // deletions (a length-based id would reuse an existing id and break React keys).
+      const nextNozzleId = Math.max(0, ...nozzlePoints.map((n) => parseInt(n.id.replace("nozzle-", ""), 10) || 0)) + 1;
+      // New nozzle defaults to plumeOnly: most ships will be imported GLB models whose hull
+      // already has its own orifices — only the gas plume is added, no 3D nozzle hardware.
+      const newNozzle: RcsNozzle = { id: `nozzle-${nextNozzleId}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust), plumeOnly: true };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
       setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
@@ -438,6 +463,17 @@ export default function ShipEditor() {
           </group>
         </Suspense>
       </Canvas>
+      {/* back to main menu (top-left): full page reload, like PauseMenu, so no editor state survives.
+          z-10: the ship-selector bar (inset-x-0 top-8) spans the full width and is later in the DOM —
+          without z-10 it would cover this button and eat its clicks. */}
+      <div className="absolute left-0 top-8 z-10 p-4">
+        <button
+          onClick={handleQuit}
+          className="rounded border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm text-zinc-100 hover:bg-zinc-800"
+        >
+          menu principal
+        </button>
+      </div>
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">

@@ -44,10 +44,15 @@ export async function POST(request: Request) {
   const filePath = path.join(SHIPS_DIR, entry.file); // SHIPS_DIR is fixed, entry.file comes from SHIP_TABLES (no user input)
   const source = await readFile(filePath, "utf8");
 
-  // Build then new nozzle table string from the posted nozzles
-  const newLines = body.nozzles.map(
-    (newNozzle) => `  { id: ${JSON.stringify(newNozzle.id)}, pos: ${formatVec3(newNozzle.pos)}, exhaust: ${formatVec3(newNozzle.exhaust)}, fires: ${JSON.stringify(newNozzle.fires)} },`
-  );
+  // Build then new nozzle table string from the posted nozzles.
+  // Optional fields (plumeScale, plumeOnly) are written only when set, to keep the table clean.
+  const newLines = body.nozzles.map((newNozzle) => {
+    const optionalFields: string[] = [];
+    if (newNozzle.plumeScale !== undefined) optionalFields.push(`plumeScale: ${formatNumber(newNozzle.plumeScale)}`);
+    if (newNozzle.plumeOnly) optionalFields.push(`plumeOnly: true`);
+    const optionalPart = optionalFields.length > 0 ? `, ${optionalFields.join(", ")}` : "";
+    return `  { id: ${JSON.stringify(newNozzle.id)}, pos: ${formatVec3(newNozzle.pos)}, exhaust: ${formatVec3(newNozzle.exhaust)}, fires: ${JSON.stringify(newNozzle.fires)}${optionalPart} },`;
+  });
   const newTable = `const ${NOZZLE_TABLE}: RcsNozzle[] = [\n${newLines.join("\n")}\n];`;
 
   // Example: Table Lumina_nozzles
