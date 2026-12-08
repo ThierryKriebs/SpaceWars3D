@@ -334,6 +334,8 @@ export default function ShipEditor() {
     });
     const result = await response.json();
     setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
+    // After a successful save the ship is unlocked: the ◀ ▶ selector re-enables and another ship can be picked.
+    if (response.ok) setShipLocked(false);
   };
 
   // Cancel changes: ask first, then unlock the ship selector and restore the ship's ORIGINAL
