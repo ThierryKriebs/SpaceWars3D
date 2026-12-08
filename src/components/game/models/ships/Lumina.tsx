@@ -24,52 +24,52 @@ export const NOZZLE_FRAME: NozzleFrame = { scale: LUMINA_SCALE, rotation: [0, LU
 // the name RCS_NOZZLES (never exported, always the same name).
 export const RCS_NOZZLES: RcsNozzle[] = [
   // main engines at the tail (x ~0.9, the two side orifices z +-0.2 — no center one)
-  { id: "main-R", pos: [0.9, 0.05, -0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
-  { id: "main-L", pos: [0.9, 0.05, 0.2], exhaust: [1, 0, 0], fires: { trans: 1 } },
+  { id: "main-R", pos: [0.9, 0.05, -0.2], exhaust: [1, 0, 0], fires: { trans: 1 }, plumeOnly: true },
+  { id: "main-L", pos: [0.9, 0.05, 0.2], exhaust: [1, 0, 0], fires: { trans: 1 }, plumeOnly: true },
   // bow brakes glued to the nose cone (gas forward -> force toward the tail)
-  { id: "brake-R", pos: [-0.88, -0.08, -0.08], exhaust: [-1, 0, 0], fires: { trans: -1 } },
-  { id: "brake-L", pos: [-0.88, -0.08, 0.08], exhaust: [-1, 0, 0], fires: { trans: -1 } },
+  { id: "brake-R", pos: [-0.88, -0.08, -0.08], exhaust: [-1, 0, 0], fires: { trans: -1 }, plumeOnly: true },
+  { id: "brake-L", pos: [-0.88, -0.08, 0.08], exhaust: [-1, 0, 0], fires: { trans: -1 }, plumeOnly: true },
   // pitch/yaw mirror pairs at nose and tail (parasitic components cancel -> pure torque).
   // Nose section is low (y -0.20..0.00 at x -0.8): nozzles at y -0.02 / -0.18 so they touch the hull.
-  { id: "nose-R-T", pos: [-0.8, -0.02, -0.14], exhaust: [0.14, 0.78, -0.61], fires: { yaw: 1, pitch: -1 } },
-  { id: "nose-R-B", pos: [-0.8, -0.18, -0.14], exhaust: [0.14, -0.78, -0.61], fires: { yaw: 1, pitch: 1 } },
-  { id: "nose-L-T", pos: [-0.8, -0.02, 0.14], exhaust: [0.14, 0.78, 0.61], fires: { yaw: -1, pitch: -1 } },
-  { id: "nose-L-B", pos: [-0.8, -0.18, 0.14], exhaust: [0.14, -0.78, 0.61], fires: { yaw: -1, pitch: 1 } },
-  { id: "tail-R-T", pos: [0.68, 0.15, -0.12], exhaust: [-0.14, 0.78, -0.61], fires: { pitch: 1, yaw: -1 } },
-  { id: "tail-R-B", pos: [0.68, -0.15, -0.12], exhaust: [-0.14, -0.78, -0.61], fires: { pitch: -1, yaw: -1 } },
-  { id: "tail-L-T", pos: [0.68, 0.15, 0.12], exhaust: [-0.14, 0.78, 0.61], fires: { pitch: 1, yaw: 1 } },
-  { id: "tail-L-B", pos: [0.68, -0.15, 0.12], exhaust: [-0.14, -0.78, 0.61], fires: { pitch: -1, yaw: 1 } },
+  { id: "nose-R-T", pos: [-0.8, -0.02, -0.14], exhaust: [0.14, 0.78, -0.61], fires: { yaw: 1, pitch: -1 }, plumeOnly: true },
+  { id: "nose-R-B", pos: [-0.8, -0.18, -0.14], exhaust: [0.14, -0.78, -0.61], fires: { yaw: 1, pitch: 1 }, plumeOnly: true },
+  { id: "nose-L-T", pos: [-0.8, -0.02, 0.14], exhaust: [0.14, 0.78, 0.61], fires: { yaw: -1, pitch: -1 }, plumeOnly: true },
+  { id: "nose-L-B", pos: [-0.8, -0.18, 0.14], exhaust: [0.14, -0.78, 0.61], fires: { yaw: -1, pitch: 1 }, plumeOnly: true },
+  { id: "tail-R-T", pos: [0.68, 0.15, -0.12], exhaust: [-0.14, 0.78, -0.61], fires: { pitch: 1, yaw: -1 }, plumeOnly: true },
+  { id: "tail-R-B", pos: [0.68, -0.15, -0.12], exhaust: [-0.14, -0.78, -0.61], fires: { pitch: -1, yaw: -1 }, plumeOnly: true },
+  { id: "tail-L-T", pos: [0.68, 0.15, 0.12], exhaust: [-0.14, 0.78, 0.61], fires: { pitch: 1, yaw: 1 }, plumeOnly: true },
+  { id: "tail-L-B", pos: [0.68, -0.15, 0.12], exhaust: [-0.14, -0.78, 0.61], fires: { pitch: -1, yaw: 1 }, plumeOnly: true },
   // strafe on the wing flank, ON the hull (hull reaches z ~0.69; at z 0.60 its skin is
   // y -0.13..+0.05 for x 0.2..0.45). z 0.70 would be in the void past the edge.
-  { id: "strafe-L-F", pos: [0.2, -0.06, 0.6], exhaust: [0, 0, 1], fires: { strafe: 1 } },
-  { id: "strafe-L-R", pos: [0.45, -0.06, 0.6], exhaust: [0, 0, 1], fires: { strafe: 1 } },
-  { id: "strafe-R-F", pos: [0.2, -0.06, -0.6], exhaust: [0, 0, -1], fires: { strafe: -1 } },
-  { id: "strafe-R-R", pos: [0.45, -0.06, -0.6], exhaust: [0, 0, -1], fires: { strafe: -1 } },
+  { id: "strafe-L-F", pos: [0.2, -0.06, 0.6], exhaust: [0, 0, 1], fires: { strafe: 1 }, plumeOnly: true },
+  { id: "strafe-L-R", pos: [0.45, -0.06, 0.6], exhaust: [0, 0, 1], fires: { strafe: 1 }, plumeOnly: true },
+  { id: "strafe-R-F", pos: [0.2, -0.06, -0.6], exhaust: [0, 0, -1], fires: { strafe: -1 }, plumeOnly: true },
+  { id: "strafe-R-R", pos: [0.45, -0.06, -0.6], exhaust: [0, 0, -1], fires: { strafe: -1 }, plumeOnly: true },
   // lift: 4 bottom (lift +1 = up = gas down) + 4 top (lift -1 = down = gas up). Nozzles must sit
   // just OUTSIDE the skin (mid-hull skin at z +-0.18: bottom y -0.234, top y +0.185) — inside the
   // hull the plume is depth-tested away and invisible. Bottom y -0.24, top y +0.20.
-  { id: "lift-B-FL", pos: [0.255, -0.25, 0.18], exhaust: [0, -1, 0], fires: { lift: 1 } },
-  { id: "lift-B-FR", pos: [0.255, -0.25, -0.18], exhaust: [0, -1, 0], fires: { lift: 1 } },
-  { id: "lift-B-RL", pos: [0.385, -0.25, 0.18], exhaust: [0, -1, 0], fires: { lift: 1 } },
-  { id: "lift-B-RR", pos: [0.385, -0.25, -0.18], exhaust: [0, -1, 0], fires: { lift: 1 } },
-  { id: "lift-T-FL", pos: [0.255, 0.21, 0.18], exhaust: [0, 1, 0], fires: { lift: -1 } },
-  { id: "lift-T-FR", pos: [0.255, 0.21, -0.18], exhaust: [0, 1, 0], fires: { lift: -1 } },
-  { id: "lift-T-RL", pos: [0.385, 0.21, 0.18], exhaust: [0, 1, 0], fires: { lift: -1 } },
-  { id: "lift-T-RR", pos: [0.385, 0.21, -0.18], exhaust: [0, 1, 0], fires: { lift: -1 } },
+  { id: "lift-B-FL", pos: [0.255, -0.25, 0.18], exhaust: [0, -1, 0], fires: { lift: 1 }, plumeOnly: true },
+  { id: "lift-B-FR", pos: [0.255, -0.25, -0.18], exhaust: [0, -1, 0], fires: { lift: 1 }, plumeOnly: true },
+  { id: "lift-B-RL", pos: [0.385, -0.25, 0.18], exhaust: [0, -1, 0], fires: { lift: 1 }, plumeOnly: true },
+  { id: "lift-B-RR", pos: [0.385, -0.25, -0.18], exhaust: [0, -1, 0], fires: { lift: 1 }, plumeOnly: true },
+  { id: "lift-T-FL", pos: [0.255, 0.21, 0.18], exhaust: [0, 1, 0], fires: { lift: -1 }, plumeOnly: true },
+  { id: "lift-T-FR", pos: [0.255, 0.21, -0.18], exhaust: [0, 1, 0], fires: { lift: -1 }, plumeOnly: true },
+  { id: "lift-T-RL", pos: [0.385, 0.21, 0.18], exhaust: [0, 1, 0], fires: { lift: -1 }, plumeOnly: true },
+  { id: "lift-T-RR", pos: [0.385, 0.21, -0.18], exhaust: [0, 1, 0], fires: { lift: -1 }, plumeOnly: true },
   // roll on the wing flank (z +-0.60 — 0.70 is past the edge, in the void), skin there is
   // y -0.14..+0.05: top row y +0.04, bottom row y -0.14, just outside the hull.
   // roll: bow-side nozzles pulled well toward the center (wings wider there): z +-0.47;
   // stern-side just a bit closer to the hull: z +-0.58.
   // Mirror rule: L and R nozzles always share the SAME |z| — a signed "+Z/-Z" nudge applied
   // to both sides breaks the symmetry (0.513 vs 0.427). Symmetric values here.
-  { id: "roll-R-B-F", pos: [0.278, -0.14, -0.427], exhaust: [0, -1, 0], fires: { roll: 1 } },
-  { id: "roll-R-B-R", pos: [0.439, -0.14, -0.569], exhaust: [0, -1, 0], fires: { roll: 1 } },
-  { id: "roll-R-T-F", pos: [0.278, 0.04, -0.427], exhaust: [0, 1, 0], fires: { roll: -1 } },
-  { id: "roll-R-T-R", pos: [0.439, 0.04, -0.569], exhaust: [0, 1, 0], fires: { roll: -1 } },
-  { id: "roll-L-B-F", pos: [0.278, -0.14, 0.427], exhaust: [0, -1, 0], fires: { roll: -1 } },
-  { id: "roll-L-B-R", pos: [0.439, -0.14, 0.569], exhaust: [0, -1, 0], fires: { roll: -1 } },
-  { id: "roll-L-T-F", pos: [0.278, 0.04, 0.427], exhaust: [0, 1, 0], fires: { roll: 1 } },
-  { id: "roll-L-T-R", pos: [0.439, 0.04, 0.569], exhaust: [0, 1, 0], fires: { roll: 1 } },
+  { id: "roll-R-B-F", pos: [0.278, -0.14, -0.427], exhaust: [0, -1, 0], fires: { roll: 1 }, plumeOnly: true },
+  { id: "roll-R-B-R", pos: [0.439, -0.14, -0.569], exhaust: [0, -1, 0], fires: { roll: 1 }, plumeOnly: true },
+  { id: "roll-R-T-F", pos: [0.278, 0.04, -0.427], exhaust: [0, 1, 0], fires: { roll: -1 }, plumeOnly: true },
+  { id: "roll-R-T-R", pos: [0.439, 0.04, -0.569], exhaust: [0, 1, 0], fires: { roll: -1 }, plumeOnly: true },
+  { id: "roll-L-B-F", pos: [0.278, -0.14, 0.427], exhaust: [0, -1, 0], fires: { roll: -1 }, plumeOnly: true },
+  { id: "roll-L-B-R", pos: [0.439, -0.14, 0.569], exhaust: [0, -1, 0], fires: { roll: -1 }, plumeOnly: true },
+  { id: "roll-L-T-F", pos: [0.278, 0.04, 0.427], exhaust: [0, 1, 0], fires: { roll: 1 }, plumeOnly: true },
+  { id: "roll-L-T-R", pos: [0.439, 0.04, 0.569], exhaust: [0, 1, 0], fires: { roll: 1 }, plumeOnly: true },
 ];
 
 // The wrapper group scales the thrusters by LUMINA_SCALE exactly like the hull — so a plume
@@ -98,9 +98,9 @@ export function Lumina({ ctlRef, hiddenNozzleIds = [], nozzles3dOverride }: { ct
       {/* the plumes: shared ThrusterKit nozzles driven by the command envelope (ctlRef),
           positions in GLB local units so the wrapper scales/rotates them with the hull */}
       {nozzles3d.map((n) => (
-        // plumeOnly: plume only — the GLB hull already has black orifices at these spots,
-        // no 3D nozzle hardware on top
-        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} plumeOnly hidden={hiddenNozzleIds.includes(n.id)} />
+        // plumeOnly lives on the nozzle data (n.plumeOnly = true for this GLB hull:
+        // it already has black orifices at these spots, no 3D nozzle hardware on top)
+        <Thruster key={n.id} nozzle={n} ctlRef={ctlRef} registry={registry} hidden={hiddenNozzleIds.includes(n.id)} />
       ))}
     </group>
   );

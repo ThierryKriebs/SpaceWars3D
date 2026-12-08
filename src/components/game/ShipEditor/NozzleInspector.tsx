@@ -118,6 +118,22 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
             >
               <RotateCcw size={12} /> réinitialiser
             </button>
+
+            {/* small centered divider between the Axes and Display sections */}
+            <div className="mx-auto mt-3 h-px w-32 bg-zinc-700" />
+
+            {/* section display: plumeOnly toggle — render only the gas plume, no 3D nozzle hardware */}
+            <div className="mt-3 font-bold uppercase tracking-wider text-zinc-400">affichage</div>
+            <label className="mt-1 flex items-center justify-between gap-2" title="plume seule : la coque a déjà ses propres orifices, pas de matériel 3D de tuyère">
+              <span>plume seule</span>
+              <input
+                type="checkbox"
+                disabled={!shipLocked}
+                checked={nozzle.plumeOnly ?? false}
+                onChange={(event) => onChange({ ...nozzle, plumeOnly: event.target.checked })}
+                className="disabled:cursor-not-allowed disabled:opacity-40"
+              />
+            </label>
           </>
         ) : hasNozzles ? (
           <span className="text-zinc-500">aucune tuyère sélectionnée</span>
