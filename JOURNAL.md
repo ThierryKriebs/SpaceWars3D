@@ -1917,3 +1917,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (suite 2) : copier/coller pour les axes (fires) dans l'inspecteur
+
+**Fait** : `NozzleInspector.tsx` — même mécanique que la position, appliquée aux axes : type `FiresTarget` (axe dof ou `"all"`), helpers `copyFiresToClipboard` / `pasteFiresFromClipboard`, états `copiedFires` / `pastedFires` (feedback Check 1 s). Par axe : copie du signe (`+`/`−`/`none`), collage accepte `+`, `1`, `−`, `-`, `-1` (tout le reste efface l'axe). Tous les axes : copie de `JSON.stringify(fires)`, collage via `JSON.parse` en ne gardant que les 6 clés connues avec ±1. Boutons placés à côté de chaque dropdown et à côté du titre « axes », collage désactivé si vaisseau non verrouillé. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : piège d'édition : l'option « none » du select contient le littéral `{"\u00A0"}` (backslash-u dans le source), pas un vrai caractère insécable — l'edit a échoué une première fois à cause de ça.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
