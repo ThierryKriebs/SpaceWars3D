@@ -1929,3 +1929,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (point d'étape) : copier/coller position + axes, non commité
+
+**Fait / état actuel** : `NozzleInspector.tsx` a maintenant des boutons copier/coller pour la **position** (par axe X/Y/Z + position complète `[x, y, z]`, parsing par regex des nombres) et pour les **axes** `fires` (par axe : `+`/`−`/`none` ; tous les axes : JSON `{"trans":1,...}` avec validation ±1 sur les 6 clés connues). Feedback Check 1 s partout. `tsc --noEmit` propre côté ShipEditor. Tout ceci est **non commité** (attente commit Thierry). Explications données à Thierry sur `setTimeout` de feedback, la regex d'extraction de nombres, le cast `as Record<string, unknown>`, la validation `value === 1 || value === -1` et la chaîne de sélection (prop `nozzle` + `onChange` → parent remet à `selectedNozzleIndex`).
+
+**Appris / incidents** : rien de cassé. Côté pédagogie : expliquer un cast TS avec un exemple chiffré ligne par ligne fonctionne mieux qu'une explication abstraite.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
