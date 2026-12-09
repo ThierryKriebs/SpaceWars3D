@@ -1893,3 +1893,39 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`, dont le `z-10`/Échap non commité). Ensuite au choix : symétrie X/Y à la pose (2 ou 4 tuyères miroir), bouton « poser » dédié + menu d'édition au clic sur une plume, toolbar d'actions, ou modèle 3D de tuyère + échelle + rotation selon la normale (points notés, plus tard).
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 : boutons copier dans l'inspecteur de tuyère
+
+**Fait** : `NozzleInspector.tsx` — deux niveaux de copie de position via `navigator.clipboard.writeText` : (1) un petit bouton copier à côté de chaque champ X/Y/Z (copie la valeur seule, ex. `0.123`), (2) un bouton copier à côté du titre « position » (copie les 3 coordonnées, ex. `[0.123, -0.456, 0.789]`). Feedback visuel : l'icône Copy devient Check pendant 1 s (`copiedAxis` = index d'axe, `-1` = position complète). `tsc --noEmit` : aucune erreur ShipEditor (seules restent les erreurs préexistantes Terre2065/tempVaisseaux).
+
+**Appris / incidents** : rien de cassé. `navigator.clipboard` fonctionne en dev sur localhost (contexte sécurisé).
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (suite) : boutons coller dans l'inspecteur de tuyère
+
+**Fait** : `NozzleInspector.tsx` — miroir des boutons copier : (1) bouton coller à côté de chaque champ X/Y/Z (colle le 1ᵉʳ nombre du presse-papiers dans cet axe), (2) bouton coller à côté du titre « position » (colle les 3 nombres trouvés dans `[x, y, z]`). `pasteFromClipboard(axisIndex)` lit `navigator.clipboard.readText()`, extrait tous les nombres via regex (accepte `[0.1, -0.2, 0.3]`, `0.1, -0.2, 0.3` ou `0.1`), try/catch si la lecture est refusée. Feedback Check 1 s (`pastedAxis`, `-1` = position complète). Boutons coller désactivés si vaisseau non verrouillé. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : rien de cassé. La lecture du presse-papiers exige un geste utilisateur + permission navigateur — d'où le try/catch silencieux.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (suite 2) : copier/coller pour les axes (fires) dans l'inspecteur
+
+**Fait** : `NozzleInspector.tsx` — même mécanique que la position, appliquée aux axes : type `FiresTarget` (axe dof ou `"all"`), helpers `copyFiresToClipboard` / `pasteFiresFromClipboard`, états `copiedFires` / `pastedFires` (feedback Check 1 s). Par axe : copie du signe (`+`/`−`/`none`), collage accepte `+`, `1`, `−`, `-`, `-1` (tout le reste efface l'axe). Tous les axes : copie de `JSON.stringify(fires)`, collage via `JSON.parse` en ne gardant que les 6 clés connues avec ±1. Boutons placés à côté de chaque dropdown et à côté du titre « axes », collage désactivé si vaisseau non verrouillé. `tsc --noEmit` : aucune erreur ShipEditor.
+
+**Appris / incidents** : piège d'édition : l'option « none » du select contient le littéral `{"\u00A0"}` (backslash-u dans le source), pas un vrai caractère insécable — l'edit a échoué une première fois à cause de ça.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
