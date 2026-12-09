@@ -4,7 +4,8 @@
 // selected nozzle (body intentionally empty for now — editable fields come in a later step), or
 // shows a placeholder when no nozzle exists. Pure 2D (no three.js import): receives the nozzle
 // through props.
-import { RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Check, ClipboardPaste, Copy, RotateCcw, Trash2 } from "lucide-react";
 import type { RcsNozzle, Vec3 } from "../models/ships/shared/ThrusterKit";
 import { DOF_AXES, DOF_AXIS_LABELS } from "./NozzlePanel";
 
@@ -19,6 +20,43 @@ type NozzleInspectorProps = {
 };
 
 export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChange, onResetPosition, onResetAxes, onDelete }: NozzleInspectorProps) {
+  // Axis index whose value was just copied (brief check-mark feedback on its copy button)
+  const [copiedAxis, setCopiedAxis] = useState<number | null>(null);
+
+  // Copy a text into the clipboard, then flash a check mark on the clicked button for 1 s.
+  const copyToClipboard = (text: string, axisIndex: number) => {
+    navigator.clipboard.writeText(text);
+    setCopiedAxis(axisIndex);
+    setTimeout(() => setCopiedAxis((current) => (current === axisIndex ? null : current)), 1000);
+  };
+
+  // Axis index whose value was just pasted (brief check-mark feedback on its paste button)
+  const [pastedAxis, setPastedAxis] = useState<number | null>(null);
+
+  // Read the clipboard and apply it: axisIndex >= 0 -> single axis, -1 -> whole [x, y, z] position.
+  // Every number found in the text is used, so "[0.1, -0.2, 0.3]", "0.1, -0.2, 0.3" and "0.1" all work.
+  const pasteFromClipboard = async (axisIndex: number) => {
+    if (!nozzle) return;
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return; // clipboard read refused (permissions): nothing to paste
+    }
+    const numbers = (text.match(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi) ?? []).map(Number).filter((value) => !Number.isNaN(value));
+    if (numbers.length === 0) return;
+    if (axisIndex === -1) {
+      if (numbers.length < 3) return; // not a full position
+      onChange({ ...nozzle, pos: [numbers[0], numbers[1], numbers[2]] });
+    } else {
+      const newPos: Vec3 = [...nozzle.pos];
+      newPos[axisIndex] = numbers[0];
+      onChange({ ...nozzle, pos: newPos });
+    }
+    setPastedAxis(axisIndex);
+    setTimeout(() => setPastedAxis((current) => (current === axisIndex ? null : current)), 1000);
+  };
+
   return (
     <div
       className={`absolute right-0 top-32 flex min-h-40 w-72 flex-col rounded border-2 p-3 font-mono text-[11px] ${
@@ -43,29 +81,70 @@ export default function NozzleInspector({ nozzle, hasNozzles, shipLocked, onChan
             </div>
             
             {/* section position X/Y/Z */}
-            <div className="mt-2 font-bold uppercase tracking-wider text-zinc-400">position</div>
+            <div className="mt-2 flex items-center justify-between font-bold uppercase tracking-wider text-zinc-400">
+              <span>position</span>
+              <span className="flex items-center gap-1">
+              {/* copy button: puts the whole [x, y, z] position into the clipboard (axisIndex -1 = no single axis) */}
+              <button
+                onClick={() => copyToClipboard(`[${nozzle.pos.map((coord) => coord.toFixed(3)).join(", ")}]`, -1)}
+                title={`copier la position [${nozzle.pos.map((coord) => coord.toFixed(3)).join(", ")}]`}
+                aria-label="Copier la position complète"
+                className="rounded border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:bg-zinc-800"
+              >
+                {copiedAxis === -1 ? <Check size={12} /> : <Copy size={12} />}
+              </button>
+              {/* paste button: reads the clipboard and fills the whole [x, y, z] position */}
+              <button
+                onClick={() => pasteFromClipboard(-1)}
+                disabled={!shipLocked}
+                title="coller la position complète [x, y, z] depuis le presse-papiers"
+                aria-label="Coller la position complète"
+                className="rounded border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {pastedAxis === -1 ? <Check size={12} /> : <ClipboardPaste size={12} />}
+              </button>
+              </span>
+            </div>
             <div className="mt-1 flex flex-col gap-1">
               {(["X", "Y", "Z"] as const).map((axisLabel, axisIndex) => (
                 <label key={axisLabel} className="flex items-center justify-between gap-2">
                   <span>{axisLabel}</span>
-                  <input
-                    type="number"
-                    step={0.01}
-                    disabled={!shipLocked}
-                    
-                    title={shipLocked ? undefined : "sélectionne d'abord le vaisseau"}
-                    value={nozzle.pos[axisIndex].toFixed(3)}
-                    
-                    onChange={(event) => {
-                      const newValue = parseFloat(event.target.value);
-                      if (Number.isNaN(newValue)) return;
-                    
-                      const newPos: Vec3 = [...nozzle.pos];
-                      newPos[axisIndex] = newValue;
-                      onChange({ ...nozzle, pos: newPos });
-                    }}
-                    className="w-20 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-right disabled:cursor-not-allowed disabled:opacity-40"
-                  />
+                  <span className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      step={0.01}
+                      disabled={!shipLocked}
+                      title={shipLocked ? undefined : "sélectionne d'abord le vaisseau"}
+                      value={nozzle.pos[axisIndex].toFixed(3)}
+                      onChange={(event) => {
+                        const newValue = parseFloat(event.target.value);
+                        if (Number.isNaN(newValue)) return;
+                        const newPos: Vec3 = [...nozzle.pos];
+                        newPos[axisIndex] = newValue;
+                        onChange({ ...nozzle, pos: newPos });
+                      }}
+                      className="w-20 rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-right disabled:cursor-not-allowed disabled:opacity-40"
+                    />
+                    {/* copy button: puts this single axis value into the clipboard */}
+                    <button
+                      onClick={() => copyToClipboard(nozzle.pos[axisIndex].toFixed(3), axisIndex)}
+                      title={`copier ${axisLabel} = ${nozzle.pos[axisIndex].toFixed(3)}`}
+                      aria-label={`Copier la valeur ${axisLabel}`}
+                      className="rounded border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:bg-zinc-800"
+                    >
+                      {copiedAxis === axisIndex ? <Check size={12} /> : <Copy size={12} />}
+                    </button>
+                    {/* paste button: reads the clipboard and writes the first number into this axis */}
+                    <button
+                      onClick={() => pasteFromClipboard(axisIndex)}
+                      disabled={!shipLocked}
+                      title={`coller dans ${axisLabel}`}
+                      aria-label={`Coller dans ${axisLabel}`}
+                      className="rounded border border-zinc-700 bg-zinc-900 p-1 text-zinc-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {pastedAxis === axisIndex ? <Check size={12} /> : <ClipboardPaste size={12} />}
+                    </button>
+                  </span>
                 </label>
               ))}
             </div>
