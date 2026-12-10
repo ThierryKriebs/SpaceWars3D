@@ -17,6 +17,8 @@ import { RCS_NOZZLES as shiftSimpleNozzles, NOZZLE_FRAME as shiftSimpleFrame } f
 import NozzlePanel, { DOF_AXES } from "./NozzlePanel";
 import NozzleInspector from "./NozzleInspector";
 
+import AxisIndicator from "./AxisIndicator";
+
 // All editable ships = the registry keys (the selector below browses this list).
 const SHIP_IDS = Object.keys(modelRegistry);
 
@@ -42,7 +44,7 @@ const NOZZLE_FRAMES: Record<string, NozzleFrame> = {
 // up = +Y, left = -X, right = +X — see Interceptor/ShiftDart "nose pointing forward (-z)"):
 // the camera sits on that side of the ship and looks at the origin.
 // The active view will also pick the exhaust axis for future clicks (next step).
-type EditorView = "top" | "bottom" | "bow" | "stern" | "left" | "right" | "game";
+export type EditorView = "top" | "bottom" | "bow" | "stern" | "left" | "right" | "game";
 
 const VIEWS: EditorView[] = ["top", "bottom", "bow", "stern", "left", "right", "game"];
 
@@ -534,6 +536,8 @@ export default function ShipEditor() {
       />
       {/* right-side inspector panel: always visible, follows the selected nozzle */}
       <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} onResetAxes={handleResetSelectedNozzleAxes} onDelete={() => { if (selectedNozzleIndex !== null) handleDeleteOneNozzle(selectedNozzleIndex); }} />
+      {/* orientation gizmo: ship axes as seen on screen in the active view */}
+      <AxisIndicator view={view} />
     </>
   );
 }
