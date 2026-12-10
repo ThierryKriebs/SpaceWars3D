@@ -1941,3 +1941,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (suite 3) : gizmo d'axes en bas à gauche de l'éditeur (AxisIndicator)
+
+**Fait** : nouveau composant `src/components/game/ShipEditor/AxisIndicator.tsx` — overlay HTML/SVG inline en `absolute bottom-4 left-4`, qui dessine les 3 axes du vaisseau (X rouge, Y vert, Z bleu) vus à l'écran dans la vue active : une ligne par axe avec une tête de flèche à chaque bout + la lettre à l'extrémité +. L'axe en profondeur (vers/away caméra) est tracé en diagonale à 45°. Table `VIEW_AXES` (vue → direction écran de chaque axe) en données, ajustable au visuel. `index.tsx` : `EditorView` exporté, import + `<AxisIndicator view={view} />` ajoutés. `tsc --noEmit` propre côté ShipEditor (seules erreurs préexistantes Terre2065/tempVaisseaux).
+
+**Appris / incidents** : rien de cassé. Les sens exacts de la table VIEW_AXES sont une proposition — à corriger au visuel en changeant de vue dans le dropdown.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`), test visuel du gizmo en changeant de vue. Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
