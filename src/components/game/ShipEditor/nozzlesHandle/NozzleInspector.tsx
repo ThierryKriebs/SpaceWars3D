@@ -6,7 +6,7 @@
 // through props.
 import { useState } from "react";
 import { Check, ClipboardPaste, Copy, RotateCcw, Trash2 } from "lucide-react";
-import type { RcsNozzle, Vec3 } from "../models/ships/shared/ThrusterKit";
+import type { RcsNozzle, Vec3 } from "../../models/ships/shared/ThrusterKit";
 import { DOF_AXES, DOF_AXIS_LABELS } from "./NozzlePanel";
 
 type NozzleInspectorProps = {

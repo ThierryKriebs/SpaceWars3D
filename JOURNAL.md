@@ -1953,3 +1953,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`), test visuel du gizmo en changeant de vue. Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-08 — Session 35 (suite 4) : gizmo d'axes — itérations (position, flèche simple, renommage)
+
+**Fait** : `AxisIndicator.tsx` itéré à la demande de Thierry — (1) **position** : de `bottom-4 left-4` à `right-4 top-28` (hors du bouton test), puis `left-1/2 top-24 ml-40` (au-dessus de l'extrémité haut-droite du vaisseau 3D, hors de l'inspecteur `right-0 top-32 w-72`) ; (2) **flèche simple** : une seule tête de flèche par axe, partant du centre (0) vers les valeurs croissantes — l'axe de profondeur part aussi du centre en diagonale 45° (plus de double flèche) ; (3) **renommage** `tipX/tipY` → `destinationX/destinationY` partout (y compris paramètres de `arrowHeadPoints`). Commentaires ajoutés par Thierry dans le fichier, préservés. `tsc --noEmit` propre côté ShipEditor. Q/R : `Math.SQRT1_2` = 1/√2 ≈ 0,707 (cos/sin 45°, pour la diagonale) ; `<g>` = groupe SVG ; `line/polygon/text/circle/svg` = éléments SVG natifs reconnus par React ; `vector.y` (direction unitaire) ≠ `destinationY` (pixel d'arrivée = centerY + vector.y × halfLength).
+
+**Appris / incidents** : rien de cassé. Le gizmo final : 3 flèches simples colorées (X rouge, Y vert, Z bleu) depuis le centre, lettre à la pointe, axe profondeur en diagonale.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`), test visuel du gizmo en changeant de vue (ajuster VIEW_AXES si sens inversés). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
+
+**Règle du projet** : une session = une victoire.
