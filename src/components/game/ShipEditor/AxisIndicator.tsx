@@ -4,7 +4,7 @@
 // arrowhead on BOTH ends (the two directions) and the axis letter at the + end.
 // The axis pointing toward/away from the camera (depth) is drawn as a 45° diagonal.
 
-import type { EditorView } from "./index";
+import type { EditorView } from "./views";
 
 // Where each ship axis points on screen for a given view.
 // Ship frame: bow = -Z, stern = +Z, up = +Y, left = -X, right = +X.

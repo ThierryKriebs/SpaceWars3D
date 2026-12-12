@@ -10,7 +10,7 @@
 // Clicking a row calls onSelect(index) to light the 3D marker in blue
 import { useEffect, useRef } from "react";
 import { Trash2 } from "lucide-react";
-import type { RcsNozzle } from "../models/ships/shared/ThrusterKit";
+import type { RcsNozzle } from "../../models/ships/shared/ThrusterKit";
 
 // The six dof axes, ordered X, Y, Z within each group (validation: at least 2 nozzles per axis).
 // Shared with index.tsx (coverage check) — only the DISPLAY order matters here.
