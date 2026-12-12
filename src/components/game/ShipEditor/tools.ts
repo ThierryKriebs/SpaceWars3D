@@ -6,4 +6,4 @@ import { Flame, type LucideIcon } from "lucide-react";
 
 export type EditorTool = { id: string; label: string; icon: LucideIcon };
 
-export const TOOLS: EditorTool[] = [{ id: "nozzles", label: "tuyères", icon: Flame }];
+export const TOOLS: EditorTool[] = [{ id: "nozzles", label: "gestion destuyères", icon: Flame }];

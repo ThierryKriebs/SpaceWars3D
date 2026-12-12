@@ -16,6 +16,7 @@ type UseNozzlesParams = {
   shipId: string;
   view: EditorView;
   shipLocked: boolean;
+  activeTool: string | null; // hull clicks place nozzles only when the nozzles tool is active
   setShipLocked: (locked: boolean) => void; // unlock after save/cancel so another ship can be picked
   setView: Dispatch<SetStateAction<EditorView>>; // leaving test mode in game view goes back to top
   commandsRef: RefObject<ShipCommands>; // test mode writes the keys into this envelope
@@ -24,7 +25,7 @@ type UseNozzlesParams = {
 };
 
 export function useNozzles(params: UseNozzlesParams) {
-  const { shipId, view, shipLocked, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef } = params;
+  const { shipId, view, shipLocked, activeTool, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef } = params;
   // Every hull click appends one placed nozzle (full RcsNozzle, ship local frame).
   const [nozzlePoints, setNozzlePoints] = useState<RcsNozzle[]>([]);
 
@@ -92,7 +93,7 @@ export function useNozzles(params: UseNozzlesParams) {
   // Click on the hull (coque): r3f raycasts the click, e.point is the exact 3D intersection.
   // In game view only simulation is allowed: clicks are ignored.
   const handleHullClick = (event: ThreeEvent<PointerEvent>) => {
-    if (!shipLocked || view === "game") return; // nozzles only after the ship is selected; game view = simulate only
+    if (!shipLocked || view === "game" || activeTool !== "nozzles") return; // nozzles only when the ship is selected AND the nozzles tool is active; game view = simulate only
     // One physical click raycasts several overlapping meshes, and each one bubbles this
     // handler: stop propagation so exactly ONE nozzle is placed per click.
     event.stopPropagation();

@@ -9,7 +9,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "../Entities";
 import { makeShipCommands, type ShipCommands } from "../models/ships/shared/ThrusterKit";
-import { NozzlePanel, NozzleInspector, NozzleMarkers, NOZZLE_FRAMES, useNozzles } from "./nozzlesHandle";
+import { NozzleTool, NozzleMarkers, NOZZLE_FRAMES, useNozzles } from "./nozzlesHandle";
 
 import AxisIndicator from "./AxisIndicator";
 import Toolbar from "./Toolbar";
@@ -36,7 +36,7 @@ export default function ShipEditor() {
   const [index, setIndex] = useState(0); // which ship is shown
   const [shipLocked, setShipLocked] = useState(false); // once the button "select this ship" is clicked, the ship can no longer change and nozzles can be placed
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
-  const [activeTool, setActiveTool] = useState<string | null>("nozzles"); // active editing tool of the vertical toolbar
+  const [activeTool, setActiveTool] = useState<string | null>(null); // no tool active at load: click a toolbar button to activate it
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
@@ -48,25 +48,9 @@ export default function ShipEditor() {
   const nozzleFrameRef = useRef<Group>(null); // the marker group carries the model's nozzle-frame transform; clicks convert into THIS frame
   
   // All nozzle state and handlers live in the nozzlesHandle module (useNozzles hook).
-  const {
-    nozzlePoints,
-    selectedNozzleIndex,
-    setSelectedNozzleIndex,
-    selectedNozzle,
-    hidden3DNozzlesIds,
-    handleSelectedNozzleChange,
-    handleResetSelectedNozzlePosition,
-    handleResetSelectedNozzleAxes,
-    handleDeleteOneNozzle,
-    handleDeleteAllNozzles,
-    handleHullClick,
-    canSave,
-    saveStatus,
-    testMode,
-    handleToggleTestMode,
-    handleSave,
-    handleCancel,
-  } = useNozzles({ shipId, view, shipLocked, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef });
+  const nozzlesApi = useNozzles({ shipId, view, shipLocked, activeTool, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef });
+  // The hub itself only needs these for the 3D scene (markers, hull clicks) and the ship selector.
+  const { nozzlePoints, selectedNozzleIndex, setSelectedNozzleIndex, hidden3DNozzlesIds, handleHullClick, testMode } = nozzlesApi;
 
   // Quit to the main menu: full page reload (like PauseMenu, so no editor state survives).
   // Always asks first — unsaved changes would be lost.
@@ -117,8 +101,8 @@ export default function ShipEditor() {
           menu principal
         </button>
       </div>
-      {/* vertical toolbar (left edge): one button per editing tool, new tools are added to the list below */}
-      <Toolbar tools={TOOLS} activeTool={activeTool} onSelect={setActiveTool} />
+      {/* vertical toolbar (left edge): visible only once a ship is selected (locked) */}
+      {shipLocked && <Toolbar tools={TOOLS} activeTool={activeTool} onSelect={setActiveTool} />}
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">
@@ -132,7 +116,8 @@ export default function ShipEditor() {
           // Selecting the ship also preselects the first nozzle (index 0)
           onClick={() => {
             setShipLocked(true);
-            setSelectedNozzleIndex(0);
+            // Preselect the first nozzle only when the nozzles tool is active
+            if (activeTool === "nozzles") setSelectedNozzleIndex(0);
           }}
           disabled={shipLocked}
           title={shipLocked ? "vaisseau verrouillé" : "verrouiller ce vaisseau pour poser des tuyères"}
@@ -160,25 +145,8 @@ export default function ShipEditor() {
           ))}
         </select>
       </div>
-      {/* bottom-left panel: delegated to the child component NozzlePanel (own file in this folder) */}
-      <NozzlePanel
-        nozzles={nozzlePoints}
-        selectedIndex={selectedNozzleIndex}
-        shipLocked={shipLocked}
-        onSelect={setSelectedNozzleIndex}
-        actions={{
-          onDelete: handleDeleteOneNozzle,
-          onDeleteAll: handleDeleteAllNozzles,
-          testMode,
-          onToggleTestMode: handleToggleTestMode,
-          onCancel: handleCancel,
-          onSave: handleSave,
-          canSave,
-          saveStatus,
-        }}
-      />
-      {/* right-side inspector panel: always visible, follows the selected nozzle */}
-      <NozzleInspector nozzle={selectedNozzle} hasNozzles={nozzlePoints.length > 0} shipLocked={shipLocked} onChange={handleSelectedNozzleChange} onResetPosition={handleResetSelectedNozzlePosition} onResetAxes={handleResetSelectedNozzleAxes} onDelete={() => { if (selectedNozzleIndex !== null) handleDeleteOneNozzle(selectedNozzleIndex); }} />
+      {/* active tool's 2D panels — each tool module renders its own panels */}
+      {activeTool === "nozzles" && <NozzleTool nozzles={nozzlesApi} shipLocked={shipLocked} />}
       {/* orientation gizmo: ship axes as seen on screen in the active view */}
       <AxisIndicator view={view} />
     </>

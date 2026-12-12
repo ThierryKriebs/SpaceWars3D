@@ -1965,3 +1965,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`), test visuel du gizmo en changeant de vue (ajuster VIEW_AXES si sens inversés). Ensuite au choix : symétrie X/Y à la pose, bouton « poser » dédié, toolbar d'actions, ou modèle 3D de tuyère.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-12 — Session 36 : ShipEditor réorganisé en hub + modules, toolbar d'outils fonctionnelle
+
+**Fait** : `ShipEditor/` restructuré — `index.tsx` passé de 543 à 154 lignes (hub pur : Canvas, caméra, sélection vaisseau, vue, quitter, montage de l'outil actif) ; nouvelles données `views.ts` (vues caméra) et `tools.ts` (liste des outils : id/label/icône, un outil = une ligne) ; `nozzlesHandle/` accueille `shipTables.ts`, `nozzleMath.ts`, `useNozzles.ts` (tout l'état/handlers), `NozzleMarkers.tsx` (marqueurs 3D + CameraFacing), `NozzleTool.tsx` (panneaux 2D de l'outil), plus `NozzlePanel.tsx`/`NozzleInspector.tsx` déplacés par `git mv`. Renommage `VIEW_EXHAUSTS` → `VIEW_EXHAUST_DIRECTIONS` avec commentaire corrigé (l'exhaust va DU vaisseau VERS la caméra, même signe que la position caméra). Nouvelle `Toolbar.tsx` : barre verticale 2 colonnes, titre « outils » mis en forme comme l'inspecteur (font-mono 11px, souligné), visible seulement une fois le vaisseau verrouillé. `activeTool` démarre à `null` : la toolbar n'apparaît qu'après « sélectionner ce vaisseau », et panneau/inspecteur/clic coque/présélection de la 1ʳᵉ tuyère ne sont actifs que si l'outil `nozzles` est sélectionné (`{activeTool === "nozzles" && <NozzleTool nozzles={nozzlesApi} .../>}`). `tsc --noEmit` propre hors préexistant à chaque sous-pas.
+
+**Appris / incidents** : « on reprend » = faire le point, jamais écrire (règle 1 réaffirmée) ; un hot reload peut manquer l'ajout d'un nouveau fichier → rechargement complet (Ctrl+F5) nécessaire ; la présélection auto de la tuyère 0 au verrouillage affichait un marqueur bleu sans outil actif → conditionnée à `activeTool === "nozzles"` ; `testMode` reste utilisé par le hub (option « jeu » du dropdown) donc reste destructuré côté hub. Le commentaire d'exhaust « from the camera side toward the ship » disait l'inverse de la réalité (exhaust = même signe que la position caméra).
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite : prochain outil de la toolbar (ex. échelle par comparaison avec un autre vaisseau, animations de destruction) = une ligne dans `tools.ts` + un sous-module dédié avec son `<XTool/>`, ou le toggle « recliquer pour désactiver » un outil (prévoir de vider la sélection quand l'outil actif disparaît).
+
+**Règle du projet** : une session = une victoire.
