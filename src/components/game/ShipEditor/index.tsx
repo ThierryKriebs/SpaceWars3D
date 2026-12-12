@@ -12,6 +12,8 @@ import { makeShipCommands, type ShipCommands } from "../models/ships/shared/Thru
 import { NozzlePanel, NozzleInspector, NozzleMarkers, NOZZLE_FRAMES, useNozzles } from "./nozzlesHandle";
 
 import AxisIndicator from "./AxisIndicator";
+import Toolbar from "./Toolbar";
+import { TOOLS } from "./tools";
 import { VIEWS, VIEW_CAMERA_POSITIONS, VIEW_LABELS, type EditorView } from "./views";
 
 // All editable ships = the registry keys (the selector below browses this list).
@@ -34,6 +36,7 @@ export default function ShipEditor() {
   const [index, setIndex] = useState(0); // which ship is shown
   const [shipLocked, setShipLocked] = useState(false); // once the button "select this ship" is clicked, the ship can no longer change and nozzles can be placed
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
+  const [activeTool, setActiveTool] = useState<string | null>("nozzles"); // active editing tool of the vertical toolbar
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
@@ -114,6 +117,8 @@ export default function ShipEditor() {
           menu principal
         </button>
       </div>
+      {/* vertical toolbar (left edge): one button per editing tool, new tools are added to the list below */}
+      <Toolbar tools={TOOLS} activeTool={activeTool} onSelect={setActiveTool} />
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">
