@@ -86,7 +86,7 @@ export default function ShipEditor() {
         <Suspense fallback={null}>
           {/* the active tool renders its own 3D scene; with no tool active the hub shows the plain ship */}
           {activeTool === "scale" ? (
-            <ScaleReference shipId={shipId} referenceModelId={referenceModelId} />
+            <ScaleReference shipId={shipId} referenceModelId={referenceModelId} view={view} />
           ) : activeTool === "nozzles" ? (
             <NozzleScene api={nozzlesApi} shipId={shipId} />
           ) : (
