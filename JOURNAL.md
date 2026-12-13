@@ -1989,3 +1989,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite : panneau 2D de l'outil scale avec flèches ◀ ▶ pour changer de modèle de référence, puis la réglette d'échelle du vaisseau édité.
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-13 — Session 37 (suite) : outil « échelle » fiabilisé + hub resserré (annuler/enregistrer ne désélectionnent plus)
+
+**Fait** : `ScaleReference` — l'axe d'écartement suit la vue (Z en gauche/droite, X ailleurs) pour que les deux vaisseaux restent visibles ; la référence est toujours à droite de l'écran (signe calculé depuis le vecteur droit de la caméra) ; formules corrigées (séparation = moitié de chaque taille + marge, zoom sur l'encombrement total `widthOf2Ships`) ; largeur visible écran simplifiée en constante (caméras éditeur = distance 10, fov 45) ; renommages explicites (`viewportSize`, `shipSize`, `referenceShipSize`, `flagShipsSizesMeasured`, `centerDistance`, `widthOf2Ships`). Hub : avec aucun outil actif il n'affiche plus que le vaisseau nu — chaque outil rend sa propre scène 3D (`NozzleScene` nouveau dans `nozzlesHandle/`, même pattern que `ScaleReference`). `handleCancel`/`handleSave` ne désélectionnent plus le vaisseau (flag `hasUnsavedChanges` remis à zéro) ; bouton « sélectionner/désélectionner » toggle, désélection bloquée tant que des modifs non enregistrées existent ; toolbar désactivée dans ce cas aussi. `tsc --noEmit` propre côté ShipEditor.
+
+**Appris / incidents** : un commentaire `{/* */}` en position d'expression JS (après `) : (`) casse la parse JSX → `//` ; `git diff` ne montre pas les fichiers non suivis → `git add -N` ; `git add -N`/`sed -i` utiles pour renommer en masse ; dans les vues gauche/droite, écarter sur X = un vaisseau caché derrière l'autre (l'axe d'écartement doit être l'horizontal écran) ; `size` de `useThree()` = taille du canvas en pixels (canvas full-window), renommé `viewportSize`.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite : panneau 2D de l'outil scale (flèches ◀ ▶ pour changer de modèle de référence via `useScale`), puis la réglette d'échelle du vaisseau édité.
+
+**Règle du projet** : une session = une victoire.

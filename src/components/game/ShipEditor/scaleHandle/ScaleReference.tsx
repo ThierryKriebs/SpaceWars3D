@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
-import { Box3, Vector3, type Group, type Mesh, type PerspectiveCamera } from "three";
+import { Box3, Vector3, type Group, type Mesh } from "three";
 import { modelRegistry } from "../../Entities";
 import { makeShipCommands } from "../../models/ships/shared/ThrusterKit";
 import type { EditorView } from "../views";
@@ -63,13 +63,12 @@ export default function ScaleReference({ shipId, referenceModelId, view }: Scale
   const halfShip = flagShipsSizesMeasured ? shipSize / 2 : 0; // outer half of the edited ship
   const halfReference = flagShipsSizesMeasured ? referenceShipSize / 2 : 0; // outer half of the reference ship
   const centerDistance = flagShipsSizesMeasured ? halfShip + halfReference + MARGIN : FALLBACK_SEPARATION; // between the two centers
-  // World width visible on screen at the origin: height from distance*fov, then width = height * aspect.
-  // The zoom below compares this width to the pair width to fit both ships on screen.
-  const cam = camera as PerspectiveCamera;
-  const distance = cam.position.length(); // editor cameras look at the origin
-  const visibleHeight = 2 * distance * Math.tan((cam.fov * Math.PI) / 360); // fov*PI/360 = fov/2 in radians
+  // World width visible on screen: all editor cameras sit at distance 10 with fov 45
+  // (see VIEW_CAMERA_POSITIONS in views.ts), so the visible height there is a constant.
+  // Width = height * screen aspect. The zoom below compares this to the ships' width.
+  const visibleHeight = 2 * 10 * Math.tan((45 * Math.PI) / 360); // ~8.28 world units
   const aspect = viewportSize.width / viewportSize.height; // screen aspect ratio (the canvas is full-window)
-  const visibleWidth = visibleHeight * aspect; // the screen is wider than tall, and so is the visible world
+  const visibleWidth = visibleHeight * aspect;
   // Total width the two ships occupy on screen: centers + the outer half of each ship.
   const widthOf2Ships = centerDistance + halfShip + halfReference;
   // Uniform zoom <= 1 (like pulling the camera back): both ships keep their real size ratio.
