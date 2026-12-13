@@ -1977,3 +1977,15 @@ Vérifié : `tsc` propre ; `/play` → 200 ; chunk contient `displacementScale`/
 **Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite : prochain outil de la toolbar (ex. échelle par comparaison avec un autre vaisseau, animations de destruction) = une ligne dans `tools.ts` + un sous-module dédié avec son `<XTool/>`, ou le toggle « recliquer pour désactiver » un outil (prévoir de vider la sélection quand l'outil actif disparaît).
 
 **Règle du projet** : une session = une victoire.
+
+---
+
+## 2026-12-13 — Session 37 : outil « échelle » de la toolbar — comparaison 3D de deux vaisseaux
+
+**Fait** : nouvel outil `scale` dans `tools.ts` (une ligne, icône `Ruler`) ; sous-module `scaleHandle/` (barrel `index.tsx` + `ScaleReference.tsx`). Quand `activeTool === "scale"`, le hub remplace l'affichage du vaisseau seul par la paire rendue par `ScaleReference` : vaisseau édité + référence (`shift-dart` par défaut), centrée sur l'origine. L'écart entre les deux est mesuré depuis les vraies bounding box des modèles (`Box3`, mesure en espace local) + marge 2 — plus de nombre magique. Un zoom uniforme ≤ 1 (`min(1, 0,9 × largeurMondeVisible / séparation)`, largeurMondeVisible calculée depuis distance caméra × fov × aspect écran) garantit que la paire tient toujours à l'écran, les tailles relatives restant exactes. `tsc --noEmit` propre côté ShipEditor.
+
+**Appris / incidents** : un commentaire `{/* */}` placé en position d'expression JS (juste après `) : (`) casse la parse JSX → utiliser `//` ; `git diff` ne montre pas les fichiers non suivis → `git add -N <dossier>` pour les inclure ; `ctlRef` = télécommande des effets de tuyères (gerbes de gaz), pas le vaisseau — la coque se rend sans ; le hub ne passe plus que les 2 id de vaisseaux à l'outil, la mise en page (écart/zoom) est interne au sous-module.
+
+**Prochaine étape** : commit + push par Thierry (branche `shipEditor`). Ensuite : panneau 2D de l'outil scale avec flèches ◀ ▶ pour changer de modèle de référence, puis la réglette d'échelle du vaisseau édité.
+
+**Règle du projet** : une session = une victoire.
