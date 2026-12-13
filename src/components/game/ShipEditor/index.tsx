@@ -9,8 +9,8 @@ import { Canvas, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { modelRegistry } from "../Entities";
 import { makeShipCommands, type ShipCommands } from "../models/ships/shared/ThrusterKit";
-import { NozzleTool, NozzleMarkers, NOZZLE_FRAMES, useNozzles } from "./nozzlesHandle";
-import { ScaleReference } from "./scaleHandle";
+import { NozzleScene, NozzleTool, useNozzles } from "./nozzlesHandle";
+import { ScaleReference, useScale } from "./scaleHandle";
 
 import AxisIndicator from "./AxisIndicator";
 import Toolbar from "./Toolbar";
@@ -38,7 +38,7 @@ export default function ShipEditor() {
   const [shipLocked, setShipLocked] = useState(false); // once the button "select this ship" is clicked, the ship can no longer change and nozzles can be placed
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
   const [activeTool, setActiveTool] = useState<string | null>(null); // no tool active at load: click a toolbar button to activate it
-  const [referenceModelId] = useState("shift-dart"); // reference ship of the scale tool (arrows to change it come in a later step)
+  const { referenceModelId } = useScale(); // scale-tool state lives in scaleHandle/useScale.ts; the hub only wires it
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
@@ -51,8 +51,8 @@ export default function ShipEditor() {
   
   // All nozzle state and handlers live in the nozzlesHandle module (useNozzles hook).
   const nozzlesApi = useNozzles({ shipId, view, shipLocked, activeTool, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef });
-  // The hub itself only needs these for the 3D scene (markers, hull clicks) and the ship selector.
-  const { nozzlePoints, selectedNozzleIndex, setSelectedNozzleIndex, hidden3DNozzlesIds, handleHullClick, testMode } = nozzlesApi;
+  // The hub itself only needs these for the ship selector lock button and the view dropdown.
+  const { setSelectedNozzleIndex, testMode } = nozzlesApi;
 
   // Quit to the main menu: full page reload (like PauseMenu, so no editor state survives).
   // Always asks first — unsaved changes would be lost.
@@ -84,16 +84,15 @@ export default function ShipEditor() {
         <directionalLight position={[5, 8, -6]} intensity={1.4} />
         {/* GLB models load via useGLTF (suspense): without a boundary the Canvas would crash */}
         <Suspense fallback={null}>
-          {/* scale tool active: it renders BOTH ships (edited + reference) and replaces the default display below */}
+          {/* the active tool renders its own 3D scene; with no tool active the hub shows the plain ship */}
           {activeTool === "scale" ? (
             <ScaleReference shipId={shipId} referenceModelId={referenceModelId} />
+          ) : activeTool === "nozzles" ? (
+            <NozzleScene api={nozzlesApi} shipId={shipId} />
           ) : (
-          // the group catches clicks on the hull meshes (pointer events bubble up to it)
-          <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
-            <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} nozzles3dOverride={nozzlePoints} />
-            {/* 3D rectangle outlines around each nozzle — rendered by the nozzlesHandle module */}
-            <NozzleMarkers nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} nozzleFrameRef={nozzleFrameRef} frameProps={NOZZLE_FRAMES[shipId]} />
-          </group>
+            <group ref={shipLocalFrameRef}>
+              <Model ctlRef={commandsRef} />
+            </group>
           )}
         </Suspense>
       </Canvas>

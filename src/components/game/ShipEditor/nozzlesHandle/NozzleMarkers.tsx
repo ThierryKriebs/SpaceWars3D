@@ -2,11 +2,13 @@
 // editor Canvas. CameraFacing (billboard) keeps every rectangle a full square facing the
 // camera, whatever the ship's NOZZLE_FRAME transform and the active view.
 
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Group } from "three";
-import type { NozzleFrame, RcsNozzle, Vec3 } from "../../models/ships/shared/ThrusterKit";
+import type { Vec3 } from "../../models/ships/shared/ThrusterKit";
+import { NOZZLE_FRAMES } from "./shipTables";
+import type { useNozzles } from "./useNozzles";
 
 // Billboard (display board) marker: every frame, orient the group so its local +Z faces the camera,
 // compensating the parent (nozzle-frame) transform.
@@ -37,20 +39,21 @@ export function CameraFacing({ position, children }: { position: Vec3; children:
   );
 }
 
+// The hub renders the ship itself; THIS module draws the nozzle markers. It only
+// receives the tool api (useNozzles result) and the ship id — no nozzle internals.
 type NozzleMarkersProps = {
-  nozzles: RcsNozzle[];
-  selectedIndex: number | null;
-  nozzleFrameRef: RefObject<Group | null>; // the marker group carries the model's nozzle-frame transform
-  frameProps: NozzleFrame | undefined; // NOZZLE_FRAMES[shipId]
+  api: ReturnType<typeof useNozzles>;
+  shipId: string;
 };
 
-export default function NozzleMarkers({ nozzles, selectedIndex, nozzleFrameRef, frameProps }: NozzleMarkersProps) {
+export default function NozzleMarkers({ api, shipId }: NozzleMarkersProps) {
+  const { nozzlePoints, selectedNozzleIndex, nozzleFrameRef } = api;
   return (
     // rectangle OUTLINE around each nozzle (not filled), in the model's own wrapper
     // transform so it surrounds the existing black orifice exactly
-    <group ref={nozzleFrameRef} {...(frameProps ?? {})}>
-      {nozzles.map((nozzle, pointIndex) => {
-        const selected = pointIndex === selectedIndex;
+    <group ref={nozzleFrameRef} {...(NOZZLE_FRAMES[shipId] ?? {})}>
+      {nozzlePoints.map((nozzle, pointIndex) => {
+        const selected = pointIndex === selectedNozzleIndex;
         // Visual marker is lifted slightly outward along the exhaust so the whole
         // rectangle stays above the hull surface (stored pos is NOT changed).
         const lift = 0.02;

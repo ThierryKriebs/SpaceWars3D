@@ -7,4 +7,6 @@ export { NOZZLE_TABLES, NOZZLE_FRAMES } from "./shipTables";
 export { NOZZLE_CLICK_RADIUS, determineFiresTranslationAndRotation } from "./nozzleMath";
 export { useNozzles } from "./useNozzles";
 export { default as NozzleMarkers } from "./NozzleMarkers";
+
+export { default as NozzleScene } from "./NozzleScene";
 export { default as NozzleTool } from "./NozzleTool";
