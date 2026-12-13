@@ -10,6 +10,7 @@ import type { Group } from "three";
 import { modelRegistry } from "../Entities";
 import { makeShipCommands, type ShipCommands } from "../models/ships/shared/ThrusterKit";
 import { NozzleTool, NozzleMarkers, NOZZLE_FRAMES, useNozzles } from "./nozzlesHandle";
+import { ScaleReference } from "./scaleHandle";
 
 import AxisIndicator from "./AxisIndicator";
 import Toolbar from "./Toolbar";
@@ -37,6 +38,7 @@ export default function ShipEditor() {
   const [shipLocked, setShipLocked] = useState(false); // once the button "select this ship" is clicked, the ship can no longer change and nozzles can be placed
   const [view, setView] = useState<EditorView>("top"); // active camera view (dessus/dessous/proue/poupe/gauche/droite)
   const [activeTool, setActiveTool] = useState<string | null>(null); // no tool active at load: click a toolbar button to activate it
+  const [referenceModelId] = useState("shift-dart"); // reference ship of the scale tool (arrows to change it come in a later step)
   const shipId = SHIP_IDS[index];
   const Model = modelRegistry[shipId];
   // Circular navigation: setIndex((i) => ...) receives the CURRENT index from React.
@@ -82,12 +84,17 @@ export default function ShipEditor() {
         <directionalLight position={[5, 8, -6]} intensity={1.4} />
         {/* GLB models load via useGLTF (suspense): without a boundary the Canvas would crash */}
         <Suspense fallback={null}>
-          {/* the group catches clicks on the hull meshes (pointer events bubble up to it) */}
+          {/* scale tool active: it renders BOTH ships (edited + reference) and replaces the default display below */}
+          {activeTool === "scale" ? (
+            <ScaleReference shipId={shipId} referenceModelId={referenceModelId} />
+          ) : (
+          // the group catches clicks on the hull meshes (pointer events bubble up to it)
           <group ref={shipLocalFrameRef} onPointerDown={handleHullClick}>
             <Model ctlRef={commandsRef} hiddenNozzleIds={hidden3DNozzlesIds} nozzles3dOverride={nozzlePoints} />
             {/* 3D rectangle outlines around each nozzle — rendered by the nozzlesHandle module */}
             <NozzleMarkers nozzles={nozzlePoints} selectedIndex={selectedNozzleIndex} nozzleFrameRef={nozzleFrameRef} frameProps={NOZZLE_FRAMES[shipId]} />
           </group>
+          )}
         </Suspense>
       </Canvas>
       {/* back to main menu (top-left): full page reload, like PauseMenu, so no editor state survives.
