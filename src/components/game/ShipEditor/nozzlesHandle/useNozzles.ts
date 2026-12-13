@@ -38,6 +38,7 @@ export function useNozzles(params: UseNozzlesParams) {
   // Inspector edits: replace the selected nozzle with the updated one
   const handleSelectedNozzleChange = (updatedNozzle: RcsNozzle) => {
     setNozzlePoints((prev) => prev.map((n, i) => (i === selectedNozzleIndex ? updatedNozzle : n)));
+    setHasUnsavedChanges(true);
   };
 
   // Reset the selected nozzle's position to its original value from the ship's file table (matched by id)
@@ -69,6 +70,7 @@ export function useNozzles(params: UseNozzlesParams) {
   // onDelete(index): removes the nozzle from nozzlePoints and fixes selectedNozzleIndex if needed
   // (when the deleted nozzle was the selected one or came before it)
   const handleDeleteOneNozzle = (indexToDelete: number) => {
+    setHasUnsavedChanges(true);
     setHidden3DNozzlesIds((prev) => [...prev, nozzlePoints[indexToDelete].id]); // hide its 3D hardware too
     setNozzlePoints((prev) => prev.filter((_, i) => i !== indexToDelete));
     // After deletion the remaining indices shift: if the deleted nozzle was before the
@@ -81,6 +83,7 @@ export function useNozzles(params: UseNozzlesParams) {
   // cancel restores the ship's original nozzle table. Asks first: it is a destructive action.
   const handleDeleteAllNozzles = () => {
     if (!window.confirm(`Supprimer temporairement les ${nozzlePoints.length} tuyères de ${shipId} ?`)) return;
+    setHasUnsavedChanges(true);
     setHidden3DNozzlesIds((prev) => [...prev, ...nozzlePoints.map((n) => n.id)]); // prev => Last state, not the initial state, because the user may have deleted some nozzles already
     setNozzlePoints([]);
     setSelectedNozzleIndex(null);
@@ -128,6 +131,7 @@ export function useNozzles(params: UseNozzlesParams) {
       // already has its own orifices — only the gas plume is added, no 3D nozzle hardware.
       const newNozzle: RcsNozzle = { id: `nozzle-${nextNozzleId}`, pos: newNozzlePos, exhaust, fires: determineFiresTranslationAndRotation(newNozzlePos, exhaust), plumeOnly: true };
       setNozzlePoints((prevPoints) => [...prevPoints, newNozzle]);
+      setHasUnsavedChanges(true);
       setSelectedNozzleIndex(nozzlePoints.length); // the new nozzle is the last one: select it (blue)
       console.log(
         "[ShipEditor] click world=" + worldPoint.toArray().map((coord) => coord.toFixed(3)),
@@ -138,6 +142,9 @@ export function useNozzles(params: UseNozzlesParams) {
   };
 
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  // True when nozzlePoints differ from the saved state: gates the "désélectionner" button
+  // (deselecting with unsaved changes would lose them). Reset by save (success) and cancel.
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Test mode: while on, the keyboard writes directly into the command envelope (commandsRef),
   // so the placed nozzles light up live. Keys are hardcoded for now (remapping later).
@@ -218,19 +225,22 @@ export function useNozzles(params: UseNozzlesParams) {
     });
     const result = await response.json();
     setSaveStatus(response.ok ? `enregistré : ${result.count} tuyères` : `erreur : ${result.error ?? response.status}`);
-    // After a successful save the ship is unlocked: the ◀ ▶ selector re-enables and another ship can be picked.
-    if (response.ok) setShipLocked(false);
+    // After a successful save the modifications are validated: the ship STAYS selected and
+    // the tool stays active — deselecting is done manually with the toggle button (now
+    // clickable, since hasUnsavedChanges is back to false).
+    if (response.ok) setHasUnsavedChanges(false);
   };
 
-  // Cancel changes: ask first, then unlock the ship selector and restore the ship's ORIGINAL
-  // nozzle table (only the nozzles placed this session are dropped, not the existing ones).
+  // Cancel changes: ask first, then restore the ship's ORIGINAL nozzle table (only the
+  // nozzles placed this session are dropped, not the existing ones). The ship STAYS
+  // selected and the active tool stays active: only the modifications are reverted.
   const handleCancel = () => {
     if (!window.confirm(`Annuler les modifications sur ${shipId} ? Les tuyères posées cette session seront supprimées.`)) return;
-    setShipLocked(false);
     setNozzlePoints(NOZZLE_TABLES[shipId] ? [...NOZZLE_TABLES[shipId]] : []);
     setSelectedNozzleIndex(null);
     setHidden3DNozzlesIds([]);
     setSaveStatus(null);
+    setHasUnsavedChanges(false);
   };
 
   return {
@@ -247,8 +257,12 @@ export function useNozzles(params: UseNozzlesParams) {
     handleDeleteOneNozzle,
     handleDeleteAllNozzles,
     handleHullClick,
+    nozzleFrameRef,
+    shipLocalFrameRef,
+    commandsRef,
     canSave,
     saveStatus,
+    hasUnsavedChanges,
     testMode,
     handleToggleTestMode,
     handleSave,

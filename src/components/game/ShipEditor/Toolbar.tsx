@@ -10,9 +10,10 @@ type ToolbarProps = {
   tools: EditorTool[];
   activeTool: string | null;
   onSelect: (id: string) => void;
+  disabled?: boolean; // e.g. unsaved changes in the active tool: switching tools is blocked
 };
 
-export default function Toolbar({ tools, activeTool, onSelect }: ToolbarProps) {
+export default function Toolbar({ tools, activeTool, onSelect, disabled = false }: ToolbarProps) {
   return (
     <div className="absolute left-4 top-24 z-10 min-h-48 w-28 rounded border border-zinc-700 bg-zinc-900 p-2 font-mono text-[11px]">
       <div className="mb-2 border-b border-zinc-700 pb-1 text-center font-bold uppercase tracking-widest text-zinc-100">outils</div>
@@ -24,9 +25,10 @@ export default function Toolbar({ tools, activeTool, onSelect }: ToolbarProps) {
           <button
             key={tool.id}
             onClick={() => onSelect(tool.id)}
+            disabled={disabled}
             title={tool.label}
             aria-label={tool.label}
-            className={`rounded border p-2 hover:bg-zinc-800 ${
+            className={`rounded border p-2 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 ${
               active ? "border-blue-500 bg-blue-900 text-blue-200" : "border-zinc-700 bg-zinc-900 text-zinc-300"
             }`}
           >
