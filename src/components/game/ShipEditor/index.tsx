@@ -52,7 +52,7 @@ export default function ShipEditor() {
   // All nozzle state and handlers live in the nozzlesHandle module (useNozzles hook).
   const nozzlesApi = useNozzles({ shipId, view, shipLocked, activeTool, setShipLocked, setView, commandsRef, shipLocalFrameRef, nozzleFrameRef });
   // The hub itself only needs these for the ship selector lock button and the view dropdown.
-  const { setSelectedNozzleIndex, testMode } = nozzlesApi;
+  const { setSelectedNozzleIndex, testMode, hasUnsavedChanges } = nozzlesApi;
 
   // Quit to the main menu: full page reload (like PauseMenu, so no editor state survives).
   // Always asks first — unsaved changes would be lost.
@@ -108,7 +108,17 @@ export default function ShipEditor() {
         </button>
       </div>
       {/* vertical toolbar (left edge): visible only once a ship is selected (locked) */}
-      {shipLocked && <Toolbar tools={TOOLS} activeTool={activeTool} onSelect={setActiveTool} />}
+      {/* with unsaved changes the toolbar is disabled: the tool cannot be switched until save/cancel */}
+      {shipLocked && (
+        <Toolbar
+          tools={TOOLS}
+          activeTool={activeTool}
+          onSelect={(id) => {
+            if (!hasUnsavedChanges) setActiveTool(id);
+          }}
+          disabled={hasUnsavedChanges}
+        />
+      )}
       {/* 2D overlay: ship selector (top bar) */}
       <div className="absolute inset-x-0 top-8 flex items-center justify-center gap-6 p-4 text-zinc-100">
         <button onClick={prev} disabled={shipLocked} className="rounded border border-zinc-700 px-4 py-2 text-2xl hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40" aria-label="Vaisseau précédent">
@@ -119,17 +129,22 @@ export default function ShipEditor() {
           ▶
         </button>
         <button
-          // Selecting the ship also preselects the first nozzle (index 0)
           onClick={() => {
-            setShipLocked(true);
-            // Preselect the first nozzle only when the nozzles tool is active
-            if (activeTool === "nozzles") setSelectedNozzleIndex(0);
+            if (!shipLocked) {
+              setShipLocked(true);
+              // Preselect the first nozzle only when the nozzles tool is active
+              if (activeTool === "nozzles") setSelectedNozzleIndex(0);
+            } else {
+              // Deselect: only reachable with no unsaved changes (button is disabled otherwise)
+              setShipLocked(false);
+            }
           }}
-          disabled={shipLocked}
-          title={shipLocked ? "vaisseau verrouillé" : "verrouiller ce vaisseau pour poser des tuyères"}
+          // Deselect is clickable only with no unsaved modifications (or right after cancel/save reset the flag)
+          disabled={shipLocked && hasUnsavedChanges}
+          title={shipLocked ? "désélectionner ce vaisseau" : "verrouiller ce vaisseau pour poser des tuyères"}
           className={`rounded border px-4 py-2 text-sm hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 ${shipLocked ? "border-green-500 bg-green-900 text-green-200" : "border-zinc-700 bg-zinc-900"}`}
         >
-          {shipLocked ? "vaisseau sélectionné" : "sélectionner ce vaisseau"}
+          {shipLocked ? "désélectionner le vaisseau" : "sélectionner ce vaisseau"}
         </button>
       </div>
       {/* view selector (top-right): dropdown of the six ship-side views — the active view
